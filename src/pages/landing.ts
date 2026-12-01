@@ -1,3 +1,5 @@
+import { SHARED_TYPOGRAPHY_CSS } from "./shared-shell";
+
 export function landingPage(saasMode = false, loggedIn = false): string {
   const primaryHref = saasMode && !loggedIn ? "/account" : "/app";
   const primaryLabel = saasMode
@@ -317,41 +319,43 @@ export function landingPage(saasMode = false, loggedIn = false): string {
       .mini-tile { min-width: 70px; min-height: 75px; font-size: 9px; }
     }
 
-    /* Notion-inspired paper system, shared with the PicoShare workspace. */
+    /* Shared /account-aligned visual system with marketing hero display scale. */
+    ${SHARED_TYPOGRAPHY_CSS}
     :root {
-      --paper: #f6f5f4;
-      --paper-deep: #f6f5f4;
-      --ink: #111111;
-      --ink-soft: #615d59;
+      --paper: var(--ps-bg);
+      --paper-deep: var(--ps-bg);
+      --ink: var(--ps-ink);
+      --ink-soft: var(--ps-muted);
       --muted: #757575;
-      --line: rgba(0,0,0,.08);
-      --orange: #0075de;
-      --orange-dark: #0075de;
+      --line: var(--ps-border);
+      --orange: var(--ps-blue);
+      --orange-dark: var(--ps-blue-hover);
       --lime: #ffb110;
       --teal: #02093a;
-      --white: #ffffff;
-      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --white: var(--ps-surface);
+      --sans: var(--ps-font-sans);
+      --mono: var(--ps-font-mono);
       --serif: "Source Serif Pro", "Songti SC", Georgia, serif;
     }
-    body { color: var(--ink); background: var(--paper); font-size: 16px; line-height: 1.5; }
-    .wrap { width: min(1280px, calc(100% - 48px)); }
+    body { color: var(--ps-ink); background: var(--ps-bg); font-family: var(--ps-font-sans); font-size: var(--ps-text-base); line-height: var(--ps-leading-base); }
+    .wrap { width: min(var(--ps-container-max), calc(100% - 48px)); }
     .topbar { background: rgba(246,245,244,.96); border-bottom-color: rgba(0,0,0,.06); backdrop-filter: none; box-shadow: 0 .7px 1.5px rgba(0,0,0,.015), 0 3px 9px rgba(0,0,0,.03); }
-    .nav { min-height: 68px; }
-    .brand { color: #111; font-size: 17px; font-weight: 650; letter-spacing: -.035em; }
-    .brand-mark { color: #0075de; background: #e6f3fe; border-radius: 8px; }
+    .nav { min-height: 64px; }
+    .brand { color: var(--ps-ink); font-size: var(--ps-text-brand); font-weight: 650; letter-spacing: -.03em; }
+    .brand-mark { color: var(--ps-blue); background: var(--ps-blue-soft); border-radius: var(--ps-radius-sm); }
     .brand-sub { color: #757575; }
-    .nav-links { color: rgba(0,0,0,.6); font-size: 14px; }
-    .nav-links a:hover, .footer-links a:hover, .integration-link:hover { color: #0075de; }
-    .button { min-height: 40px; padding: 0 15px; border-radius: 8px; font-size: 14px; font-weight: 550; transition: background-color .2s ease, border-color .2s ease, color .2s ease; }
+    .nav-links { color: var(--ps-muted); font-size: var(--ps-text-nav); }
+    .nav-links a:hover, .footer-links a:hover, .integration-link:hover { color: var(--ps-blue); }
+    .button { min-height: 38px; padding: 0 15px; border-radius: var(--ps-radius-sm); font-size: var(--ps-text-btn); font-weight: 600; transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
     .button:hover { transform: none; }
-    .button-dark, .button-orange { color: #fff; background: #0075de; }
-    .button-dark:hover, .button-orange:hover { background: #0068c7; }
-    .button-outline { color: #0075de; border-color: transparent; background: #e6f3fe; }
-    .button-outline:hover { color: #005fb8; border-color: transparent; background: #d8edfc; }
-    .hero .button-outline { color: #0075de; border-color: transparent; background: #e6f3fe; }
-    .hero .button-outline:hover { color: #005fb8; border-color: transparent; background: #d8edfc; }
-    .language-toggle { min-height: 40px; padding: 0 12px; color: #0075de; background: #e6f3fe; cursor: pointer; }
-    .language-toggle:hover { color: #005fb8; background: #d8edfc; }
+    .button-dark, .button-orange { color: #fff; background: var(--ps-blue); }
+    .button-dark:hover, .button-orange:hover { background: var(--ps-blue-hover); }
+    .button-outline { color: var(--ps-blue); border-color: transparent; background: var(--ps-blue-soft); }
+    .button-outline:hover { color: var(--ps-blue-text-hover); border-color: transparent; background: var(--ps-blue-soft-hover); }
+    .hero .button-outline { color: var(--ps-blue); border-color: transparent; background: var(--ps-blue-soft); }
+    .hero .button-outline:hover { color: var(--ps-blue-text-hover); border-color: transparent; background: var(--ps-blue-soft-hover); }
+    .language-toggle { min-height: 38px; padding: 0 13px; color: var(--ps-blue); background: var(--ps-blue-soft); cursor: pointer; }
+    .language-toggle:hover { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); }
     .arrow { font-size: 16px; }
 
     .hero { color: #111; background: #f6f5f4; }
@@ -503,20 +507,20 @@ export function landingPage(saasMode = false, loggedIn = false): string {
       .extension-preview { min-height: 325px; }
       .install-steps { grid-template-columns: 1fr 1fr; }
       .video-card, .pricing-grid, .faq-list { grid-template-columns: 1fr; }
-      body { font-size: 16px; line-height: 1.6; }
+      body { font-size: var(--ps-text-base); line-height: var(--ps-leading-base); }
       .hero h1 { font-size: clamp(38px, 10vw, 54px); line-height: 1.1; }
       .hero-lede, .section-head p { font-size: 16px; line-height: 1.6; }
-      .hero-proof, .workflow-note, .pain-foot, .install-step span, .faq details p { font-size: 14px; }
+      .hero-proof, .workflow-note, .pain-foot, .install-step span, .faq details p { font-size: var(--ps-text-base); }
       .nav-links { display: none; }
       .nav-actions { gap: 7px; }
-      .nav-actions .button { min-height: 42px; padding: 0 11px; font-size: 13px; }
+      .nav-actions .button { min-height: 40px; padding: 0 11px; font-size: var(--ps-text-btn-sm); }
       .pain-card p, .step p, .case-row p, .integration-card p, .video-copy p,
       .extension-copy > p, .extension-feature-list li, .price-description,
-      .price-sub, .price-features li, details p { font-size: 15px; line-height: 1.6; }
-      .price-footnote { font-size: 14px; }
+      .price-sub, .price-features li, details p { font-size: var(--ps-text-base); line-height: 1.6; }
+      .price-footnote { font-size: var(--ps-text-sm); }
       .file-meta, .uploaded, .share-label, .copy-chip, .share-foot, .hero-index,
-      .pain-num, .pain-tag, .step-num, .case-index, .integration-type, .footer-links { font-size: 12px; }
-      .code-sample { font-size: 13px; }
+      .pain-num, .pain-tag, .step-num, .case-index, .integration-type, .footer-links { font-size: var(--ps-text-xs); }
+      .code-sample { font-size: var(--ps-text-xs); }
       .case-row { gap: 24px; }
       .integration-card { min-height: 0; padding: 20px; }
       .price-card { padding: 22px; }
@@ -527,7 +531,7 @@ export function landingPage(saasMode = false, loggedIn = false): string {
       .hero h1 { font-size: 36px; }
       .hero-actions { align-items: stretch; flex-direction: column; }
       .hero-actions .button { width: 100%; }
-      .nav-actions .button { min-height: 40px; padding: 0 9px; font-size: 13px; }
+      .nav-actions .button { min-height: 38px; padding: 0 9px; font-size: var(--ps-text-btn-sm); }
       .section-head h2 { font-size: 31px; }
       .price-card { padding: 18px; }
     }

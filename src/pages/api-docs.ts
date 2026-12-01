@@ -1,3 +1,5 @@
+import { SHARED_TYPOGRAPHY_CSS } from "./shared-shell";
+
 export function apiDocsPage(siteUrl: string): string {
   const siteOrigin = new URL(siteUrl).origin;
   return `<!doctype html>
@@ -9,76 +11,52 @@ export function apiDocsPage(siteUrl: string): string {
   <title>PicoShare API Documentation</title>
   <style>
     * { box-sizing: border-box; }
-    :root { color-scheme: light; --ink: #26354d; --muted: #687790; --line: #dce3ef; --blue: #245db2; }
-    body { margin: 0; padding: 24px; color: var(--ink); background: #eef1f8; font: 15px/1.65 system-ui, sans-serif; }
-    main { max-width: 1000px; margin: 0 auto; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
-    a { color: var(--blue); text-decoration: none; }
+    ${SHARED_TYPOGRAPHY_CSS}
+    :root { --ink: var(--ps-ink); --muted: var(--ps-muted); --line: var(--ps-border); --blue: var(--ps-blue); }
+    body { margin: 0; padding: 0; color: var(--ps-ink); background: var(--ps-bg); font-family: var(--ps-font-sans); font-size: var(--ps-text-base); line-height: var(--ps-leading-base); }
+    main { max-width: var(--ps-container-max); margin: 0 auto; padding: 14px 24px 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 14px; }
+    a { color: var(--ps-blue); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    button { padding: 8px 12px; border: 1px solid #9ba9c0; border-radius: 9px; color: var(--blue); background: white; font: inherit; cursor: pointer; }
-    h1 { margin: 0; font-size: clamp(30px, 5vw, 42px); line-height: 1.15; }
-    h2 { margin: 0 0 12px; font-size: 22px; }
-    h3 { margin: 24px 0 8px; font-size: 17px; }
-    p { margin: 8px 0; }
-    .intro { margin: 10px 0 22px; color: var(--muted); }
-    .card { margin: 16px 0; padding: 22px; border: 1px solid #ffffffb8; border-radius: 16px; background: #ffffffb8; box-shadow: 0 12px 36px #50618a12; }
-    .callout { padding: 13px 15px; border-left: 4px solid #5976d9; border-radius: 8px; background: #f0f4ff; }
-    .warn { border-left-color: #d79724; background: #fff8e8; }
-    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    code { overflow-wrap: anywhere; }
-    pre { margin: 10px 0; padding: 14px 16px; overflow-x: auto; border-radius: 10px; color: #eaf0ff; background: #172238; font-size: 13px; line-height: 1.55; }
-    .method { display: inline-block; min-width: 54px; margin-right: 8px; padding: 1px 7px; border-radius: 5px; color: #fff; background: #5267b8; font: 700 12px ui-monospace, monospace; text-align: center; }
-    .endpoint { padding: 13px 0; border-top: 1px solid var(--line); }
+    #back-link { display: inline-flex; min-height: 36px; align-items: center; padding: 7px 13px; border-radius: var(--ps-radius-sm); color: var(--ps-blue); background: var(--ps-blue-soft); font-size: var(--ps-text-nav); font-weight: 600; line-height: 1.2; text-decoration: none; transition: background-color .18s ease, color .18s ease; }
+    #back-link:hover { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); text-decoration: none; }
+    button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 7px 13px; border: 1px solid transparent; border-radius: var(--ps-radius-sm); color: var(--ps-blue); background: var(--ps-blue-soft); font-family: var(--ps-font-sans); font-size: var(--ps-text-nav); font-weight: 600; line-height: 1.2; cursor: pointer; transition: background-color .18s ease, color .18s ease; }
+    button:hover { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); }
+    h1, h2, h3 { color: var(--ps-ink); letter-spacing: -.025em; }
+    h1 { margin: 8px 0 8px; font-size: var(--ps-text-title); font-weight: 650; line-height: var(--ps-leading-tight); letter-spacing: -.03em; }
+    h1::before { content: ""; display: inline-block; width: 28px; height: 28px; margin-right: 10px; vertical-align: -5px; background: url("/favicon.svg") center / contain no-repeat; }
+    h2 { margin: 0 0 12px; font-size: var(--ps-text-section); font-weight: 620; line-height: 1.3; }
+    h3 { margin: 20px 0 8px; font-size: var(--ps-text-sub); font-weight: 600; line-height: 1.35; }
+    p { margin: 6px 0; }
+    .intro { margin: 0 0 18px; color: var(--ps-muted); font-size: var(--ps-text-sm); }
+    .muted { color: var(--ps-muted); font-size: var(--ps-text-sm); }
+    .card { margin: var(--ps-card-gap) 0; padding: var(--ps-card-padding); border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); box-shadow: none; }
+    .callout { margin: 10px 0; padding: 12px 14px; border-left: 4px solid var(--ps-blue); border-radius: var(--ps-radius-sm); background: var(--ps-blue-soft); font-size: var(--ps-text-sm); }
+    .callout.warn { border-left-color: var(--ps-danger); background: var(--ps-danger-soft); }
+    code, pre { font-family: var(--ps-font-mono); }
+    code { font-size: var(--ps-text-sm); overflow-wrap: anywhere; }
+    pre { margin: 10px 0; padding: 14px 16px; overflow-x: auto; border-radius: var(--ps-radius-sm); color: #fff; background: #02093a; font-size: var(--ps-text-sm); line-height: 1.55; }
+    .method { display: inline-block; min-width: 54px; margin-right: 8px; padding: 2px 8px; border-radius: 9999px; color: #fff; background: var(--ps-blue); font-family: var(--ps-font-mono); font-size: var(--ps-text-xs); font-weight: 700; text-align: center; }
+    .endpoint { padding: 13px 0; border-top: 1px solid var(--ps-border); }
     .endpoint:first-of-type { border-top: 0; }
     .endpoint > code { font-weight: 700; }
-    .muted { color: var(--muted); }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-    th { color: #53627b; font-size: 13px; }
-    ul { padding-left: 22px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-sm); }
+    table { width: 100%; border-collapse: collapse; background: var(--ps-surface); }
+    th, td { padding: 10px 14px; border-bottom: 1px solid rgba(0,0,0,.055); text-align: left; vertical-align: top; font-size: var(--ps-text-base); }
+    th { color: var(--ps-muted); background: var(--ps-surface-subtle); border-bottom-color: var(--ps-border); font-size: var(--ps-text-xs); font-weight: 600; }
+    tbody tr:last-child td { border-bottom: 0; }
+    ul, ol { padding-left: 22px; }
     li { margin: 4px 0; }
     .hidden { display: none !important; }
-    footer { padding: 18px 0 30px; color: var(--muted); text-align: center; }
-    @media (max-width: 640px) { body { padding: 16px; } .card { padding: 16px; } th, td { padding: 8px 6px; } }
-    /* Keep technical docs visually aligned with the home, account, and workspace screens. */
-    :root { --ink: #111111; --muted: #615d59; --line: rgba(0,0,0,.08); --blue: #0075de; }
-    body { color: #111; background: #f6f5f4; font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
-    main { max-width: 1280px; }
-    h1, h2, h3 { color: #111; font-weight: 600; letter-spacing: -.035em; }
-    h1 { font-size: clamp(40px,4.5vw,56px); line-height: 1.08; }
-    h2 { font-size: clamp(28px,3vw,36px); line-height: 1.15; }
-    h1::before { content: ""; display: inline-block; width: 38px; height: 38px; margin-right: 12px; vertical-align: -5px; background: url("/favicon.svg") center / contain no-repeat; }
-    .intro, .muted { color: #615d59; }
-    a { color: #0075de; }
-    button { padding: 8px 14px; border: 1px solid transparent; border-radius: 8px; color: #0075de; background: #e6f3fe; transition: background-color .2s ease; }
-    button:hover { background: #d8edfc; }
-    .card { border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; box-shadow: none; }
-    .callout { border-left-color: #0075de; border-radius: 8px; background: #e6f3fe; }
-    .callout.warn { border-left-color: #f64932; background: #fff0ed; }
-    pre { border-radius: 8px; color: #fff; background: #02093a; }
-    .method { border-radius: 9999px; background: #0075de; }
-    .endpoint { border-top-color: rgba(0,0,0,.08); }
-    th, td { border-bottom-color: rgba(0,0,0,.08); }
-    th { color: #615d59; }
-    @media (max-width: 980px) { body { padding: 16px; } }
-    @media (max-width: 600px) {
-      body { padding: 12px; font-size: 16px; line-height: 1.6; }
-      .topbar { align-items: flex-start; gap: 10px; flex-wrap: wrap; }
-      h1 { font-size: clamp(30px, 8vw, 38px); line-height: 1.12; }
-      h1::before { width: 28px; height: 28px; margin-right: 8px; }
-      h2 { font-size: 23px; line-height: 1.2; }
-      h3 { font-size: 17px; }
-      .card { padding: 14px; }
-      pre { font-size: 13px; }
-      th, td { font-size: 14px; }
-      .method { font-size: 12px; }
+    footer { padding: 18px 0 30px; color: var(--ps-muted); font-size: var(--ps-text-sm); text-align: center; }
+    @media (max-width: 960px) { main { padding: 12px 16px 40px; } }
+    @media (max-width: 640px) {
+      main { padding: 10px 14px 36px; }
+      .topbar { align-items: center; gap: 10px; flex-wrap: wrap; }
+      h1::before { width: 24px; height: 24px; margin-right: 8px; }
+      th, td { padding: 8px 10px; }
     }
-    @media (max-width: 360px) {
-      body { padding: 10px; }
-      .card { padding: 12px; }
-      h1 { font-size: 29px; }
-    }
+    @media (max-width: 360px) { main { padding: 10px 12px 32px; } }
   </style>
 </head>
 <body>

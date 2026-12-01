@@ -1,3 +1,5 @@
+import { SHARED_TYPOGRAPHY_CSS } from "./shared-shell";
+
 export function privacyPolicyPage(initialLanguage: string | null = null): string {
   const language = initialLanguage === "en" ? "en" : "zh";
   return `<!doctype html>
@@ -8,22 +10,21 @@ export function privacyPolicyPage(initialLanguage: string | null = null): string
   <meta name="description" content="PicoShare browser extension privacy policy: what data the extension handles, why it is used, and how it is shared and retained." />
   <title>Privacy Policy · PicoShare</title>
   <style>
-    :root{color-scheme:light;--paper:#f6f5f4;--white:#fff;--ink:#111;--muted:#615d59;--blue:#0075de;--line:rgba(0,0,0,.08);--sky:#e6f3fe}
-    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(100% - 40px,960px);margin:0 auto}
-    header{position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line);background:rgba(246,245,244,.96);backdrop-filter:blur(12px)}
-    .nav{height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:20px;font-weight:700;letter-spacing:-.04em}.brand img{width:32px;height:32px;object-fit:contain}
-    .nav-actions{display:flex;align-items:center;gap:10px}.nav-link,.lang-button{border:1px solid var(--line);border-radius:8px;background:var(--white);padding:7px 12px;font:inherit;font-size:14px;font-weight:500}.lang-button{color:var(--blue);cursor:pointer}
-    main{padding:56px 0 80px}.eyebrow{margin:0 0 12px;color:var(--blue);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-    h1{margin:0;font-size:clamp(38px,7vw,60px);line-height:1.04;letter-spacing:-.045em} .updated{margin:16px 0 28px;color:var(--muted);font-size:14px}
-    .intro{margin:0 0 24px;padding:18px 20px;border-left:4px solid var(--blue);border-radius:8px;background:var(--sky);color:#263b50}
-    .policy-section{margin:14px 0;padding:24px 26px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
-    h2{margin:0 0 12px;font-size:21px;line-height:1.25;letter-spacing:-.02em}p{margin:8px 0;color:var(--muted)}ul{margin:8px 0 0;padding-left:22px;color:var(--muted)}li{margin:7px 0}strong{color:var(--ink)}
-    .policy-copy{display:none}.policy-copy.active{display:block}.footer{padding:24px 0 36px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}.footer-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-    @media(max-width:600px){.wrap{width:min(100% - 28px,960px)}main{padding:36px 0 52px}.policy-section{padding:19px}.nav{height:58px}.brand{font-size:18px}}
-    @media(max-width:480px){
-      body{font-size:16px;line-height:1.65}.nav{height:auto;min-height:58px;flex-wrap:wrap;padding:8px 0}.nav-actions{gap:6px}.nav-link,.lang-button{min-height:40px;padding:7px 10px;font-size:14px}main{padding:28px 0 44px}h1{font-size:clamp(30px,8vw,38px);line-height:1.12}.eyebrow{font-size:13px}.updated{font-size:14px}.intro{padding:15px 16px}.policy-section{padding:16px}h2{font-size:20px;line-height:1.3}p,ul{font-size:15px}.footer{font-size:14px}
-    }
+    ${SHARED_TYPOGRAPHY_CSS}
+    :root{--paper:var(--ps-bg);--white:var(--ps-surface);--ink:var(--ps-ink);--muted:var(--ps-muted);--blue:var(--ps-blue);--line:var(--ps-border);--sky:var(--ps-blue-soft)}
+    *{box-sizing:border-box}body{margin:0;background:var(--ps-bg);color:var(--ps-ink);font-family:var(--ps-font-sans);font-size:var(--ps-text-base);line-height:var(--ps-leading-base)}
+    a{color:var(--ps-blue);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(100% - 48px,var(--ps-container-max));margin:0 auto}
+    header{position:sticky;top:0;z-index:2;border-bottom:1px solid var(--ps-border);background:rgba(246,245,244,.96);backdrop-filter:blur(12px)}
+    .nav{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:9px;color:var(--ps-ink);font-size:var(--ps-text-brand);font-weight:650;letter-spacing:-.03em}.brand img{width:28px;height:28px;object-fit:contain}
+    .nav-actions{display:flex;align-items:center;gap:8px}.nav-link,.lang-button{display:inline-flex;min-height:36px;align-items:center;border:1px solid transparent;border-radius:var(--ps-radius-sm);background:var(--ps-blue-soft);color:var(--ps-blue);padding:7px 13px;font-family:var(--ps-font-sans);font-size:var(--ps-text-nav);font-weight:600;line-height:1.2;transition:background-color .18s ease,color .18s ease}.nav-link:hover,.lang-button:hover{color:var(--ps-blue-text-hover);background:var(--ps-blue-soft-hover);text-decoration:none}.lang-button{cursor:pointer}
+    main{padding:24px 0 48px}.eyebrow{margin:0 0 8px;color:var(--ps-blue);font-size:var(--ps-text-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    h1{margin:0;font-size:var(--ps-text-title);font-weight:650;line-height:var(--ps-leading-tight);letter-spacing:-.03em} .updated{margin:8px 0 18px;color:var(--ps-muted);font-size:var(--ps-text-sm)}
+    .intro{margin:0 0 14px;padding:14px 18px;border-left:4px solid var(--ps-blue);border-radius:var(--ps-radius-sm);background:var(--ps-blue-soft);color:var(--ps-ink);font-size:var(--ps-text-base)}
+    .policy-section{margin:var(--ps-card-gap) 0;padding:var(--ps-card-padding);border:1px solid var(--ps-border);border-radius:var(--ps-radius-card);background:var(--ps-surface)}
+    h2{margin:0 0 12px;font-size:var(--ps-text-section);font-weight:620;line-height:1.3;letter-spacing:-.025em}p{margin:6px 0;color:var(--ps-muted)}ul{margin:8px 0 0;padding-left:22px;color:var(--ps-muted)}li{margin:5px 0}strong{color:var(--ps-ink)}code{font-family:var(--ps-font-mono);font-size:var(--ps-text-sm)}
+    .policy-copy{display:none}.policy-copy.active{display:block}.footer{padding:24px 0 36px;border-top:1px solid var(--ps-border);color:var(--ps-muted);font-size:var(--ps-text-sm)}.footer-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    @media(max-width:960px){.wrap{width:min(100% - 32px,var(--ps-container-max))}}
+    @media(max-width:640px){.wrap{width:min(100% - 28px,var(--ps-container-max))}main{padding:18px 0 36px}.nav{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 0}.nav-actions{gap:6px}}
   </style>
 </head>
 <body data-language="${language}">

@@ -1,8 +1,12 @@
+import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { createAuth, isSaasEnabled, migrateAuthSchema } from "./lib/auth";
 import { accountPage } from "./pages/account";
+import { adminUserFilesPage } from "./pages/admin-user-files";
+import { adminUsersPage } from "./pages/admin-users";
 import { apiDocsPage } from "./pages/api-docs";
 import { landingPage } from "./pages/landing";
 import { privacyPolicyPage } from "./pages/privacy";
+import { renderSharedTopbar, SHARED_TOPBAR_CSS, SHARED_TOPBAR_SCRIPT, SHARED_TYPOGRAPHY_CSS } from "./pages/shared-shell";
 import {
   ADMIN_OWNER_ID,
   ensureSaasAccount,
@@ -285,7 +289,7 @@ function withCors(headers: HeadersInit = {}): Headers {
   if (!h.has("X-Robots-Tag")) h.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   h.set("Access-Control-Allow-Origin", "*");
   h.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-  h.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key");
+  h.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key, X-Clip-Password");
   return h;
 }
 
@@ -1367,17 +1371,11 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
       .shell { min-height: calc(100vh - 20px); }
       .topbar, main { padding-left: 18px; padding-right: 18px; }
       .flash { margin-left: 18px; margin-right: 18px; }
-      .brand { font-size: 28px; }
-      .nav button, .sys-toggle { font-size: 15px; padding: 7px 10px; }
-      h1 { font-size: 40px; }
-      h2 { font-size: 34px; }
-      h3 { font-size: 24px; }
-      label, input, select, textarea, .btn, table { font-size: 14px; }
+      .nav button, .sys-toggle { padding: 7px 10px; }
       .row { gap: 8px; }
       .drop { width: 100%; }
       .actions .btn { margin-left: 0; }
       .files-table td.actions .btn.small { margin-left: 0; }
-      .drop-primary { font-size: 16px; }
       td.actions {
         display: flex;
         gap: 6px;
@@ -1398,69 +1396,84 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
       .files-pagination .btn.small { min-width: 76px; }
     }
 
-    /* Shared Notion-inspired visual language used by the public home page. */
+    /* Shared /account-aligned visual system. */
+    ${SHARED_TYPOGRAPHY_CSS}
     :root {
-      --bg: #f6f5f4;
-      --bg-2: #f6f5f4;
-      --glass: #ffffff;
-      --glass-strong: #ffffff;
-      --text: #111111;
-      --muted: #615d59;
-      --line: rgba(0,0,0,.08);
-      --shadow: 0 4px 12px rgba(0,0,0,.1);
-      --primary: #0075de;
-      --accent: #0075de;
-      --danger: #f64932;
-      --blue: #0075de;
+      --bg: var(--ps-bg);
+      --bg-2: var(--ps-bg);
+      --glass: var(--ps-surface);
+      --glass-strong: var(--ps-surface);
+      --text: var(--ps-ink);
+      --muted: var(--ps-muted);
+      --line: var(--ps-border);
+      --shadow: var(--ps-shadow-menu);
+      --primary: var(--ps-blue);
+      --accent: var(--ps-blue);
+      --danger: var(--ps-danger);
+      --blue: var(--ps-blue);
     }
-    body { padding: 0; color: #111; background: #f6f5f4; font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
-    .shell { width: 100%; max-width: 1328px; min-height: 100vh; }
-    .topbar { padding: 16px 24px; }
-    main { padding: 12px 24px 40px; }
-    .flash { margin-left: 24px; margin-right: 24px; }
-    .brand { display: flex; align-items: center; gap: 9px; color: #111; font-size: 18px; font-weight: 650; letter-spacing: -.04em; }
+    body { padding: 0; color: var(--ps-ink); background: var(--ps-bg); font-family: var(--ps-font-sans); font-size: var(--ps-text-base); line-height: var(--ps-leading-base); }
+    button { font-family: var(--ps-font-sans); }
+    .shell { width: 100%; max-width: var(--ps-shell-max); min-height: 100vh; }
+    .topbar { padding: 14px 24px; }
+    main { width: 100%; max-width: var(--ps-container-max); margin: 0 auto; padding: 12px 24px 48px; }
+    .flash { max-width: calc(var(--ps-container-max) - 48px); margin: 0 auto 12px; font-size: var(--ps-text-sm); }
+    .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ps-ink); font-size: var(--ps-text-brand); font-weight: 650; line-height: var(--ps-leading-tight); letter-spacing: -.03em; text-decoration: none; }
+    .brand:hover { color: var(--ps-ink); text-decoration: none; }
     .brand-icon { display: block; width: 28px; height: 28px; object-fit: contain; }
-    .nav button:not(.btn):not(.nav-upload), .sys-toggle { color: #615d59; border-radius: 8px; }
-    .nav button:not(.btn):not(.nav-upload)[aria-current="page"], .sys-toggle.active { color: #0075de; background: #e6f3fe; }
-    .nav button:not(.btn):not(.nav-upload):hover, .sys-toggle:hover { color: #0075de; background: #e6f3fe; transform: none; }
-    .nav button.nav-upload { color: #fff; background: #0075de; border-color: #0075de; border-radius: 8px; }
-    .nav button.nav-upload:hover { background: #0068c7; transform: none; }
-    .nav button.nav-upload[aria-current="page"] { color: #fff; background: #0075de; }
-    .nav button.nav-upload > svg { color: #fff; }
-    .system-menu { background: #fff; border-color: rgba(0,0,0,.08); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.1); backdrop-filter: none; }
-    .system-menu button { color: #111; }
-    .system-menu button:hover { background: #e6f3fe; }
-    main { padding-top: 12px; }
-    h1, h2, h3 { color: #111; letter-spacing: -.035em; font-weight: 600; }
-    h1 { font-size: clamp(40px,4vw,48px); line-height: 1.08; }
-    h2 { font-size: clamp(28px,3vw,36px); line-height: 1.15; }
-    h3 { font-size: clamp(20px,2.2vw,24px); line-height: 1.25; }
-    .muted, .small { color: #615d59; }
-    .stack-wide, .upload-grid { max-width: 1280px; }
-    label { color: #615d59; }
-    input, select, textarea { color: #111; border-color: rgba(0,0,0,.16); border-radius: 8px; background: #fff; backdrop-filter: none; }
-    input:focus, select:focus, textarea:focus { border-color: #0075de; box-shadow: 0 0 0 3px rgba(0,117,222,.12); }
-    .btn { --btn-color: #0075de; color: #0075de; border-radius: 8px; transition: color .2s ease, background-color .2s ease, border-color .2s ease; }
-    .btn:hover { color: #fff; border-color: #0075de; }
-    .btn::before { background: #0075de; transition: transform .2s ease; }
-    .btn.blue { --btn-color: #0075de; }
-    .btn.danger { --btn-color: #f64932; }
-    .btn.small { border-radius: 8px; }
-    .drop { border-color: rgba(0,0,0,.2); border-radius: 12px; background: #fff; }
-    .drop:hover, .drop.dragover { border-color: #0075de; background: #e6f3fe; box-shadow: none; }
-    .drop-primary { color: #111; }
-    .drop-secondary { color: #615d59; }
-    .drop-file { color: #0075de; }
-    .note-box { color: #111; border-left-color: #0075de; border-radius: 8px; background: #e6f3fe; }
-    .panel { border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; backdrop-filter: none; }
-    .file-info-page { width: 100%; max-width: 1280px; min-width: 0; }
+    .nav { gap: 8px; }
+    .topbar .nav button, .topbar .nav a, #lang-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: auto; padding: 7px 13px; border: 1px solid transparent; border-radius: var(--ps-radius-sm); color: var(--ps-blue); background: var(--ps-blue-soft); font-size: var(--ps-text-nav); font-weight: 600; line-height: 1.2; text-decoration: none; box-shadow: none; transform: none; transition: background-color .18s ease, color .18s ease, border-color .18s ease; }
+    .topbar .nav button::before, .topbar .nav a::before, #lang-toggle::before { display: none; }
+    .topbar .nav button:hover, .topbar .nav a:hover, #lang-toggle:hover { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); border-color: transparent; transform: none; }
+    .topbar .nav button[aria-current="page"], .topbar .nav a[aria-current="page"], .nav button.nav-upload[aria-current="page"] { color: #fff; background: var(--ps-blue); border-color: var(--ps-blue); }
+    .topbar .nav button[aria-current="page"]:hover, .topbar .nav a[aria-current="page"]:hover, .nav button.nav-upload[aria-current="page"]:hover { color: #fff; background: var(--ps-blue-hover); border-color: var(--ps-blue-hover); }
+    .nav button.nav-upload > svg { display: none; }
+    .sys-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 7px 13px; border: 1px solid transparent; border-radius: var(--ps-radius-sm); color: var(--ps-muted); background: transparent; font-size: var(--ps-text-nav); font-weight: 600; line-height: 1.2; transition: background-color .18s ease, color .18s ease; }
+    .sys-toggle.active, .sys-toggle:hover, .sys-toggle[aria-expanded="true"] { color: var(--ps-blue); background: var(--ps-blue-soft); transform: none; }
+    .system-menu { background: var(--ps-surface); border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); box-shadow: var(--ps-shadow-menu); backdrop-filter: none; padding: 6px; }
+    .system-menu button { color: var(--ps-ink); border-radius: var(--ps-radius-sm); font-size: var(--ps-text-nav); font-weight: 500; padding: 9px 12px; }
+    .system-menu button:hover { color: var(--ps-blue); background: var(--ps-blue-soft); }
+    h1, h2, h3 { color: var(--ps-ink); letter-spacing: -.025em; }
+    h1, #login h1 { font-size: var(--ps-text-title); font-weight: 650; line-height: var(--ps-leading-tight); letter-spacing: -.03em; margin: 8px 0 18px; }
+    h2 { font-size: var(--ps-text-section); font-weight: 620; line-height: 1.3; margin: 0 0 12px; }
+    h3 { font-size: var(--ps-text-sub); font-weight: 600; line-height: 1.35; margin: 0 0 10px; }
+    .muted, .small { color: var(--ps-muted); font-size: var(--ps-text-sm); }
+    .stack-wide, .upload-grid { max-width: var(--ps-container-max); }
+    label { color: var(--ps-muted); font-size: var(--ps-text-sm); font-weight: 500; }
+    input, select, textarea { color: var(--ps-ink); border: 1px solid var(--ps-border-input); border-radius: var(--ps-radius-sm); background: var(--ps-surface); backdrop-filter: none; font-family: var(--ps-font-sans); font-size: var(--ps-text-btn); line-height: 1.4; padding: 8px 13px; }
+    input:focus, select:focus, textarea:focus { border-color: var(--ps-blue); box-shadow: var(--ps-focus-ring); }
+    .btn { --btn-color: var(--ps-blue); color: var(--ps-blue); background: var(--ps-blue-soft); border: 1px solid transparent; border-radius: var(--ps-radius-sm); padding: 8px 13px; font-size: var(--ps-text-btn); font-weight: 600; line-height: 1.4; box-shadow: none; transform: none; transition: color .18s ease, background-color .18s ease, border-color .18s ease; }
+    .btn::before { display: none; }
+    .btn:hover:not(:disabled) { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); border-color: transparent; transform: none; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.blue { color: var(--ps-blue); background: var(--ps-blue-soft); border-color: transparent; }
+    .btn.blue:hover:not(:disabled) { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); border-color: transparent; }
+    .btn.form-submit, .btn.primary { color: #fff; background: var(--ps-blue); border-color: transparent; }
+    .btn.form-submit:hover:not(:disabled), .btn.primary:hover:not(:disabled) { color: #fff; background: var(--ps-blue-hover); border-color: transparent; }
+    .btn.secondary { color: var(--ps-blue); background: var(--ps-blue-soft); border-color: transparent; }
+    .btn.secondary:hover:not(:disabled) { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); border-color: transparent; }
+    .btn.danger { color: #fff; background: var(--ps-danger); border-color: transparent; }
+    .btn.danger:hover:not(:disabled) { color: #fff; background: var(--ps-danger-hover); border-color: transparent; }
+    .btn.small { border-radius: var(--ps-radius-sm); font-size: var(--ps-text-btn-sm); min-height: 34px; padding: 5px 11px; line-height: 1.2; }
+    .btn.danger.small { color: var(--ps-danger-text); background: var(--ps-danger-soft); border-color: transparent; }
+    .btn.danger.small:hover:not(:disabled) { color: var(--ps-danger-text); background: var(--ps-danger-soft-hover); border-color: transparent; }
+    .topbar .nav button, .topbar .nav a { font-size: var(--ps-text-nav); min-height: 36px; padding: 7px 13px; }
+    .drop { border: 1.5px dashed rgba(0,0,0,.18); border-radius: var(--ps-radius-card); background: var(--ps-surface); }
+    .drop:hover, .drop.dragover { border-color: var(--ps-blue); background: var(--ps-blue-soft); box-shadow: none; }
+    .drop-primary { color: var(--ps-ink); font-size: var(--ps-text-sub); font-weight: 600; }
+    .drop-secondary { color: var(--ps-muted); font-size: var(--ps-text-sm); }
+    .drop-file { color: var(--ps-blue); font-size: var(--ps-text-sm); }
+    .note-box { color: var(--ps-ink); border-left-color: var(--ps-blue); border-radius: var(--ps-radius-sm); background: var(--ps-blue-soft); font-size: var(--ps-text-sm); }
+    .panel { padding: var(--ps-card-padding); border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); box-shadow: none; backdrop-filter: none; }
+    .stat-card { padding: 16px 18px; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); box-shadow: none; backdrop-filter: none; }
+    .file-info-page { width: 100%; max-width: var(--ps-container-max); min-width: 0; }
     .file-info-page .file-links, .file-info-page .versions-panel { width: 100%; max-width: none; min-width: 0; }
     .file-info-page .file-links .row { align-items: stretch; }
     .file-info-page .file-links .row a { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
     .file-meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: none; min-width: 0; }
-    .file-meta-item { min-width: 0; padding: 14px 16px; border: 1px solid rgba(0,0,0,.08); border-radius: 8px; background: #fff; }
-    .file-meta-item > strong { display: block; margin-bottom: 6px; color: #615d59; font-size: 13px; }
-    .file-meta-value { display: block; min-width: 0; color: #111; line-height: 1.5; overflow-wrap: anywhere; word-break: break-word; }
+    .file-meta-item { min-width: 0; padding: 14px 16px; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); }
+    .file-meta-item > strong { display: block; margin-bottom: 6px; color: var(--ps-muted); font-size: var(--ps-text-xs); }
+    .file-meta-value { display: block; min-width: 0; color: var(--ps-ink); font-size: var(--ps-text-base); line-height: 1.5; overflow-wrap: anywhere; word-break: break-word; }
     .file-meta-downloads .file-meta-value { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     table.version-history-table { width: 100%; min-width: 0; table-layout: fixed; }
     .version-history-table th, .version-history-table td { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
@@ -1469,53 +1482,57 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
     .version-history-table th:nth-child(3), .version-history-table td:nth-child(3) { width: 28%; }
     .version-history-table th:nth-child(4), .version-history-table td:nth-child(4) { width: 32%; }
     .version-history-table th:nth-child(5), .version-history-table td:nth-child(5) { width: 16%; }
-    .version-history-table .version-md5 { font-size: 12px; word-break: break-all; }
-    .version-history-table .version-time { font-size: 13px; }
+    .version-history-table .version-md5 { font-family: var(--ps-font-mono); font-size: var(--ps-text-xs); word-break: break-all; }
+    .version-history-table .version-time { font-size: var(--ps-text-sm); }
     .version-history-table td.version-actions { text-align: right; white-space: nowrap; }
-    .check-row label, .toggle-row label, .days-row span { color: #615d59; }
-    table, .table-wrap { background: #fff; }
-    .table-wrap { border-color: rgba(0,0,0,.08); border-radius: 12px; backdrop-filter: none; }
-    .files-search input { background: #fff; }
-    .files-count, .files-page-info { color: #615d59; }
-    th, td { border-bottom-color: rgba(0,0,0,.08); }
-    th { color: #615d59; }
+    .check-row label, .toggle-row label, .days-row span { color: var(--ps-muted); font-size: var(--ps-text-sm); }
+    table, .table-wrap { background: var(--ps-surface); font-size: var(--ps-text-base); }
+    .table-wrap { border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); backdrop-filter: none; }
+    .files-search input { background: var(--ps-surface); font-size: var(--ps-text-btn); }
+    .files-count, .files-page-info { color: var(--ps-muted); font-size: var(--ps-text-sm); }
+    th, td { border-bottom-color: rgba(0,0,0,.055); font-size: var(--ps-text-base); }
+    th { color: var(--ps-muted); background: var(--ps-surface-subtle); font-size: var(--ps-text-xs); font-weight: 600; border-bottom-color: var(--ps-border); }
+    tbody tr { transition: background-color .15s ease; }
+    tbody tr:hover { background: var(--ps-surface-hover); }
+    .stat-num { font-size: var(--ps-text-kpi); font-weight: 650; line-height: 1.15; letter-spacing: -.03em; color: var(--ps-ink); }
+    .stat-label { font-size: var(--ps-text-sm); color: var(--ps-muted); }
     .file-icon { box-shadow: none; }
     .file-icon.type-image { background: #097fe8; }
-    .file-icon.type-pdf { background: #f64932; }
+    .file-icon.type-pdf { background: var(--ps-danger); }
     .file-icon.type-text { background: #ffb110; }
     .file-icon.type-video { background: #02093a; }
     .file-icon.type-audio { background: #62aef0; }
     .file-icon.type-archive { background: #b18164; }
-    .file-icon.type-code { background: #0075de; }
+    .file-icon.type-code { background: var(--ps-blue); }
     .file-icon.type-other { background: #757575; }
-    .file-preview { border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.1); backdrop-filter: none; }
-    .file-preview-title { color: #615d59; border-bottom-color: rgba(0,0,0,.08); background: #fff; }
-    .file-preview img { background: #f6f5f4; }
-    .flash { border-radius: 8px; background: #fff; backdrop-filter: none; }
-    .flash.ok { background: #e6f3fe; border-color: rgba(0,117,222,.22); color: #111; }
-    .flash.err { background: #fff0ed; border-color: rgba(246,73,50,.3); color: #9e2416; }
-    .busy-card { color: #111; border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.1); }
-    .busy-spinner { border-color: rgba(0,117,222,.18); border-top-color: #0075de; }
-    .modal { border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.1); backdrop-filter: none; }
-    .modal p { color: #615d59; }
-    .bar { background: #e6f3fe; }
-    .bar > span { background: #0075de; }
-    #login { border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; box-shadow: none; backdrop-filter: none; }
-    #login .auth-sub { color: #615d59; }
-    #auth-loading { color: #615d59; border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; box-shadow: none; backdrop-filter: none; }
-    .auth-loading-spinner { border-color: rgba(0,117,222,.18); border-top-color: #0075de; }
-    #login .btn { border-radius: 8px; }
+    .file-preview { border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); box-shadow: var(--ps-shadow-menu); backdrop-filter: none; }
+    .file-preview-title { color: var(--ps-muted); border-bottom-color: var(--ps-border); background: var(--ps-surface); }
+    .file-preview img { background: var(--ps-bg); }
+    .flash { border-radius: var(--ps-radius-sm); background: var(--ps-surface); backdrop-filter: none; }
+    .flash.ok { background: var(--ps-blue-soft); border-color: rgba(0,117,222,.22); color: var(--ps-ink); }
+    .flash.err { background: var(--ps-danger-soft); border-color: rgba(246,73,50,.3); color: #9e2416; }
+    .busy-card { color: var(--ps-ink); border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); box-shadow: var(--ps-shadow-menu); }
+    .busy-spinner { border-color: rgba(0,117,222,.18); border-top-color: var(--ps-blue); }
+    .modal { padding: 22px 24px; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-modal); background: var(--ps-surface); box-shadow: var(--ps-shadow-modal); backdrop-filter: none; }
+    .modal p { color: var(--ps-muted); }
+    .bar { background: var(--ps-blue-soft); }
+    .bar > span { background: var(--ps-blue); }
+    #login { border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); box-shadow: none; backdrop-filter: none; padding: 24px 26px; }
+    #login .auth-sub { color: var(--ps-muted); font-size: var(--ps-text-sm); }
+    #auth-loading { color: var(--ps-muted); border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); box-shadow: none; backdrop-filter: none; }
+    .auth-loading-spinner { border-color: rgba(0,117,222,.18); border-top-color: var(--ps-blue); }
+    #login .btn { border-radius: var(--ps-radius-sm); }
     #login .google-login-button {
       align-self: center;
       min-width: 114px;
-      min-height: 42px;
+      min-height: 40px;
       padding: 0 16px;
       gap: 8px;
       border: 1px solid #e2e2e2;
       border-radius: 10px;
       background: #f7f7f7;
       color: #1f1f1f;
-      font-size: 14px;
+      font-size: var(--ps-text-btn);
       font-weight: 500;
       line-height: 20px;
       box-shadow: none;
@@ -1530,18 +1547,19 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
     .google-login-icon { display: block; width: 18px; height: 18px; flex: none; }
     @media (max-width: 980px) {
       body { padding: 0; }
+      .brand { font-size: var(--ps-text-brand); }
+      .topbar .nav button, .topbar .nav a, .sys-toggle { font-size: var(--ps-text-nav); }
       .topbar, main { padding-left: 16px; padding-right: 16px; }
       .flash { margin-left: 16px; margin-right: 16px; }
       .topbar { padding-top: 12px; padding-bottom: 12px; }
       .file-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 640px) {
-      .topbar { align-items: stretch; flex-direction: column; gap: 8px; }
+      .topbar { align-items: stretch; flex-direction: column; gap: 8px; padding: 12px 14px; }
+      main { padding: 10px 14px 36px; }
       .topbar > .row:first-child { width: 100%; align-items: stretch; flex-direction: column; gap: 8px !important; }
       .topbar .nav { width: 100%; min-width: 0; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-      .topbar .nav button { flex: 0 0 auto; white-space: nowrap; }
-      .topbar .nav button.nav-upload { min-width: 0; padding: 0 10px; }
-      .topbar .nav button.nav-upload > svg { width: 20px; height: 20px; margin-left: 2px; }
+      .topbar .nav button, .topbar .nav a { flex: 0 0 auto; white-space: nowrap; font-size: var(--ps-text-nav); min-height: 34px; padding: 6px 11px; }
       .topbar .top-right { align-self: flex-end; }
       .file-info-page .file-links .row { align-items: stretch; flex-direction: column; }
       .file-info-page .file-links .row a { flex-basis: auto; }
@@ -1551,24 +1569,14 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
       .version-history-table { display: block; }
       .version-history-table thead { display: none; }
       .version-history-table tbody { display: grid; gap: 10px; padding: 10px; }
-      .version-history-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid rgba(0,0,0,.08); border-radius: 8px; }
+      .version-history-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--ps-border); border-radius: var(--ps-radius-sm); }
       .version-history-table tbody td { display: flex; min-width: 0; flex-direction: column; gap: 4px; border: 0; padding: 10px; }
       .version-history-table tbody td:nth-child(n) { width: auto; }
-      .version-history-table tbody td::before { content: attr(data-label); color: #615d59; font-size: 12px; font-weight: 600; }
+      .version-history-table tbody td::before { content: attr(data-label); color: var(--ps-muted); font-size: var(--ps-text-xs); font-weight: 600; }
       .version-history-table tbody td.version-actions { grid-column: 1 / -1; align-items: flex-start; text-align: left; }
-      body { font-size: 16px; line-height: 1.55; }
-      h1, #login h1 { font-size: clamp(30px, 8vw, 38px); line-height: 1.12; }
-      h2 { font-size: clamp(23px, 6vw, 28px); line-height: 1.2; }
-      h3 { font-size: 19px; line-height: 1.3; }
-      label, input, select, textarea, .btn, table, .file-meta-value { font-size: 15px; }
-      .small, .file-meta-item > strong, .admin-row-meta, .version-history-table .version-time { font-size: 14px; }
-      .file-preview-title, .flash, .modal p, #auth-loading-message, #login .auth-sub { font-size: 15px; }
-      .file-info-page .submit-row .btn { min-height: 44px; }
-      .version-history-table .version-md5 { font-size: 13px; }
+      .file-info-page .submit-row .btn { min-height: 42px; }
     }
     @media (max-width: 360px) {
-      h1 { font-size: 29px; }
-      h2 { font-size: 22px; }
       .topbar, main { padding-left: 12px; padding-right: 12px; }
     }
   </style>
@@ -1614,7 +1622,7 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
   <div id="app" class="shell hidden">
     <header class="topbar">
       <div class="row" style="gap: 26px;">
-        <div class="brand"><img class="brand-icon" src="/favicon.svg" alt="" />PicoShare</div>
+        <a class="brand" href="/" aria-label="PicoShare home"><img class="brand-icon" src="/favicon.svg" alt="" />PicoShare</a>
         <nav class="nav" aria-label="Primary">
           <button type="button" class="nav-upload" data-view="upload" aria-current="page">
             <span id="nav-upload-text">Upload</span>
@@ -1636,6 +1644,7 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
           <button id="nav-files-btn" type="button" class="btn blue small" data-view="files">Files</button>
           <button id="nav-clips-btn" type="button" class="btn blue small">Clips</button>
           <button id="nav-guest-btn" type="button" class="btn blue small" data-view="guestLinks">Guest Links</button>
+          <a id="nav-admin-users" class="btn blue small hidden" href="/admin/users" style="text-decoration:none">Users</a>
         </nav>
       </div>
       <div class="top-right">
@@ -1646,7 +1655,8 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
           </button>
         </div>
         <div id="system-menu" class="system-menu" role="menu" aria-label="System pages">
-          <button type="button" id="menu-account" role="menuitem" style="display:none">账户与订阅</button>
+          <button type="button" id="menu-account" role="menuitem" style="display:none">Account &amp; Subscription</button>
+          <button type="button" id="menu-admin-users" role="menuitem" style="display:none">User Management</button>
           <button id="menu-system-info" type="button" data-view="systemInfo" role="menuitem">System Information</button>
           <button id="menu-settings" type="button" data-view="settings" role="menuitem">Settings</button>
           <button type="button" id="logout-btn" role="menuitem">Logout</button>
@@ -1682,14 +1692,17 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
     (function() {
       var PS_SAAS_MODE = ${saasMode ? "true" : "false"};
       var PS_GOOGLE_LOGIN_ENABLED = ${googleLoginEnabled ? "true" : "false"};
+      var ALLOWED_INITIAL_VIEWS = { upload: true, files: true, guestLinks: true, systemInfo: true, settings: true };
+      var requestedView = new URLSearchParams(location.search).get('view') || '';
       var state = {
         pw: localStorage.getItem('ps_pw') || '',
-        view: 'upload',
+        view: ALLOWED_INITIAL_VIEWS[requestedView] ? requestedView : 'upload',
         selectedId: null,
         files: [],
         guestLinks: [],
           settings: { storeForever: true, defaultDays: PS_SAAS_MODE ? 365 : 30 },
         planLimits: null,
+        isSuperadmin: false,
         downloadsUniqueOnly: false,
         fileSearch: '',
         filePage: 1,
@@ -1725,7 +1738,10 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
           nav_files: 'Files',
           nav_clips: 'Clips',
           nav_guest_links: 'Guest Links',
+          nav_users: 'Users',
           system: 'System',
+          menu_account: 'Account & Subscription',
+          menu_user_management: 'User Management',
           system_info: 'System Information',
           settings: 'Settings',
           logout: 'Logout',
@@ -1898,7 +1914,10 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
           nav_files: '文件',
           nav_clips: '云便签',
           nav_guest_links: '访客链接',
+          nav_users: '用户管理',
           system: '系统',
+          menu_account: '账户与订阅',
+          menu_user_management: '用户管理',
           system_info: '系统信息',
           settings: '设置',
           logout: '退出登录',
@@ -2105,7 +2124,12 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
         document.getElementById('nav-files-btn').textContent = t('nav_files');
         document.getElementById('nav-clips-btn').textContent = t('nav_clips');
         document.getElementById('nav-guest-btn').textContent = t('nav_guest_links');
+        var navAdminUsers = document.getElementById('nav-admin-users');
+        if (navAdminUsers) navAdminUsers.textContent = t('nav_users');
         systemToggle.textContent = t('system') + ' ▾';
+        document.getElementById('menu-account').textContent = t('menu_account');
+        var menuAdminUsers = document.getElementById('menu-admin-users');
+        if (menuAdminUsers) menuAdminUsers.textContent = t('menu_user_management');
         document.getElementById('menu-system-info').textContent = t('system_info');
         document.getElementById('menu-settings').textContent = t('settings');
         document.getElementById('logout-btn').textContent = t('logout');
@@ -2296,6 +2320,27 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
         return h;
       }
 
+      function extractErrorMessage(txt, status) {
+        var raw = String(txt || '').trim();
+        if (raw) {
+          try {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              if (typeof parsed.error === 'string' && parsed.error) return parsed.error;
+              if (typeof parsed.message === 'string' && parsed.message) return parsed.message;
+            }
+          } catch (_) {
+            // Fall back to the raw response text when it is not JSON.
+          }
+          return raw;
+        }
+        return 'Request failed: ' + String(status || 'unknown');
+      }
+
+      function delayMs(ms) {
+        return new Promise(function(resolve) { setTimeout(resolve, ms); });
+      }
+
       async function api(path, options) {
         var res = await fetch(path, Object.assign({}, options || {}, {
           headers: authHeaders((options && options.headers) || {}),
@@ -2306,7 +2351,7 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
         }
         if (!res.ok) {
           var txt = await res.text();
-          throw new Error(txt || ('Request failed: ' + res.status));
+          throw new Error(extractErrorMessage(txt, res.status));
         }
         var ct = res.headers.get('content-type') || '';
         if (ct.indexOf('application/json') >= 0) return res.json();
@@ -2336,27 +2381,87 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
 
         var total = Number(file.size || 0);
         var partCount = Math.max(1, Math.ceil(total / chunkSize));
-        try {
-          for (var i = 0; i < partCount; i += 1) {
-            var start = i * chunkSize;
-            var end = Math.min(total, start + chunkSize);
-            var chunk = file.slice(start, end);
-            var partNumber = i + 1;
-            setBusy(true, t('uploading_wait') + ' ' + partNumber + '/' + partCount);
-            var res = await fetch('/api/entry/multipart/part/' + encodeURIComponent(uploadId) + '/' + String(partNumber), {
-              method: 'PUT',
-              headers: authHeaders({ 'Content-Type': 'application/octet-stream' }),
-              body: chunk,
-            });
-            if (res.status === 401) {
-              logout();
-              throw new Error('Unauthorized');
-            }
-            if (!res.ok) {
-              var errText = await res.text();
-              throw new Error(errText || ('Chunk upload failed: ' + res.status));
+        var concurrency = Math.min(3, partCount);
+        var maxPartAttempts = 3;
+        var nextPartIndex = 0;
+        var completedParts = 0;
+        var firstError = null;
+        var abortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+
+        async function uploadSinglePart(partIndex) {
+          var start = partIndex * chunkSize;
+          var end = Math.min(total, start + chunkSize);
+          var chunk = file.slice(start, end);
+          var partNumber = partIndex + 1;
+          var partUrl = '/api/entry/multipart/part/' + encodeURIComponent(uploadId) + '/' + String(partNumber);
+
+          for (var attempt = 1; attempt <= maxPartAttempts; attempt += 1) {
+            if (firstError) throw firstError;
+            try {
+              var fetchOpts = {
+                method: 'PUT',
+                headers: authHeaders({ 'Content-Type': 'application/octet-stream' }),
+                body: chunk,
+              };
+              if (abortController) fetchOpts.signal = abortController.signal;
+              var res = await fetch(partUrl, fetchOpts);
+              if (res.status === 401) {
+                logout();
+                var authErr = new Error('Unauthorized');
+                authErr.status = 401;
+                throw authErr;
+              }
+              if (!res.ok) {
+                var errText = await res.text();
+                var httpErr = new Error(extractErrorMessage(errText, res.status));
+                httpErr.status = res.status;
+                throw httpErr;
+              }
+              return;
+            } catch (partErr) {
+              if (firstError) throw firstError;
+              var status = Number(partErr && partErr.status ? partErr.status : 0);
+              var isRetryable = !status || status >= 500;
+              if (!isRetryable || attempt >= maxPartAttempts) {
+                throw partErr;
+              }
+              await delayMs(250 * attempt);
             }
           }
+        }
+
+        async function runWorker() {
+          while (!firstError) {
+            var partIndex = nextPartIndex;
+            if (partIndex >= partCount) return;
+            nextPartIndex += 1;
+            try {
+              await uploadSinglePart(partIndex);
+              if (firstError) return;
+              completedParts += 1;
+              setBusy(true, t('uploading_wait') + ' ' + completedParts + '/' + partCount);
+            } catch (err) {
+              if (!firstError) {
+                firstError = err;
+                if (abortController) {
+                  try { abortController.abort(); } catch (_) {}
+                }
+              }
+              return;
+            }
+          }
+        }
+
+        try {
+          setBusy(true, t('uploading_wait') + ' 0/' + partCount);
+          var workers = [];
+          for (var w = 0; w < concurrency; w += 1) {
+            workers.push(runWorker());
+          }
+          await Promise.all(workers);
+          if (firstError) throw firstError;
+
+          setBusy(true, t('uploading_wait') + ' ' + partCount + '/' + partCount);
           return await api('/api/entry/multipart/complete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2377,6 +2482,9 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
       }
 
       async function updateFileContent(id, file, version) {
+        if (Number(file && file.size ? file.size : 0) >= multipartUploadThresholdBytes) {
+          return await multipartUploadFile(file, '', null, id, version);
+        }
         var fd = new FormData();
         fd.append('file', file);
         fd.append('version', String(version || 1));
@@ -2569,6 +2677,11 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
           defaultDays: Number(loaded[2].defaultDays || 30),
         };
         state.planLimits = PS_SAAS_MODE ? loaded[3].limits : null;
+        state.isSuperadmin = Boolean(PS_SAAS_MODE && loaded[3] && loaded[3].isSuperadmin);
+        var navAdminUsers = document.getElementById('nav-admin-users');
+        if (navAdminUsers) navAdminUsers.classList.toggle('hidden', !state.isSuperadmin);
+        var menuAdminUsers = document.getElementById('menu-admin-users');
+        if (menuAdminUsers) menuAdminUsers.style.display = state.isSuperadmin ? 'block' : 'none';
       }
 
       async function refreshFiles() {
@@ -2693,6 +2806,7 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
             if (filesToUpload.length) {
               var failedFiles = [];
               var uploadedCount = 0;
+              var firstFailureMessage = '';
               for (var fileIndex = 0; fileIndex < filesToUpload.length; fileIndex += 1) {
                 var file = filesToUpload[fileIndex];
                 setBusy(true, t('batch_upload_progress')
@@ -2708,6 +2822,8 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
                   uploadedCount += 1;
                 } catch (fileError) {
                   failedFiles.push(file);
+                  var reason = extractErrorMessage(fileError && fileError.message ? fileError.message : String(fileError || ''), 0);
+                  if (!firstFailureMessage && reason) firstFailureMessage = reason;
                   if (String(fileError && fileError.message) === 'Unauthorized') {
                     failedFiles = filesToUpload.slice(fileIndex);
                     break;
@@ -2721,9 +2837,17 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
               paste.value = '';
               if (uploadedCount > 0) await refreshFiles();
               if (failedFiles.length) {
-                setFlash(t('batch_upload_partial')
-                  .replace('{uploaded}', String(uploadedCount))
-                  .replace('{total}', String(filesToUpload.length)), true);
+                if (filesToUpload.length === 1) {
+                  setFlash(firstFailureMessage || t('batch_upload_partial')
+                    .replace('{uploaded}', String(uploadedCount))
+                    .replace('{total}', String(filesToUpload.length)), true);
+                } else {
+                  var partialMessage = t('batch_upload_partial')
+                    .replace('{uploaded}', String(uploadedCount))
+                    .replace('{total}', String(filesToUpload.length));
+                  if (firstFailureMessage) partialMessage += ' (' + firstFailureMessage + ')';
+                  setFlash(partialMessage, true);
+                }
                 return;
               }
               setFlash(t('batch_upload_success').replace('{count}', String(uploadedCount)), false);
@@ -3649,11 +3773,20 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
         }
       }
 
+      function syncViewUrl() {
+        if (!ALLOWED_INITIAL_VIEWS[state.view]) return;
+        try {
+          var nextUrl = state.view === 'upload' ? '/app' : '/app?view=' + encodeURIComponent(state.view);
+          history.replaceState(null, '', nextUrl);
+        } catch (_) {}
+      }
+
       document.querySelectorAll('.nav [data-view]').forEach(function(btn) {
         btn.addEventListener('click', function() {
           state.view = btn.getAttribute('data-view');
           state.selectedId = null;
           setFlash('', false);
+          syncViewUrl();
           render();
         });
       });
@@ -3678,6 +3811,7 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
         btn.addEventListener('click', function() {
           state.view = btn.getAttribute('data-view');
           setFlash('', false);
+          syncViewUrl();
           render();
         });
       });
@@ -3685,7 +3819,15 @@ function htmlPage(saasMode = false, googleLoginEnabled = false): string {
       document.getElementById('logout-btn').addEventListener('click', logout);
       authRetryButton.addEventListener('click', restoreSaasSession);
       document.getElementById('menu-account').addEventListener('click', function() { location.href = '/account'; });
+      document.getElementById('menu-admin-users').addEventListener('click', function() { location.href = '/admin/users'; });
       langToggle.addEventListener('click', switchLang);
+      window.addEventListener('storage', function(evt) {
+        if (evt.key === 'ps_lang') {
+          state.lang = evt.newValue === 'zh' ? 'zh' : 'en';
+          applyStaticTranslations();
+          render();
+        }
+      });
       loginBtn.addEventListener('click', login);
       document.getElementById('saas-email-auth-form').addEventListener('submit', submitSaasEmailAuth);
       document.getElementById('saas-email-mode-toggle').addEventListener('click', function() {
@@ -3763,6 +3905,8 @@ async function getMultipartUploadById(env: Env, uploadId: string, ownerId?: stri
     .first<MultipartUploadRow>();
 }
 
+const MULTIPART_STALE_LOCK_WINDOW = "-10 minutes";
+
 async function claimMultipartCompletion(
   env: Env,
   uploadId: string,
@@ -3772,14 +3916,14 @@ async function claimMultipartCompletion(
 ): Promise<boolean> {
   const ownerClause = ownerId ? " AND owner_id = ?" : "";
   // Normal completion never takes over another request's live claim. An owner
-  // may recover a crashed completion through abort after a full day; that is
-  // longer than a Worker request can remain active, and the token also fences
-  // any late D1 commit from the abandoned request.
+  // may recover a crashed completion or stalled part upload through abort after
+  // 10 minutes; that is longer than a Worker request can remain active, and the
+  // token also fences any late D1 commit from the abandoned request.
   const staleClaimClause = allowStaleAbortRecovery
-    ? " OR complete_started_at < datetime('now', '-24 hours')"
+    ? ` OR complete_started_at < datetime('now', '${MULTIPART_STALE_LOCK_WINDOW}')`
     : "";
   const activePartsClause = allowStaleAbortRecovery
-    ? "(active_parts = 0 OR active_parts_updated_at < datetime('now', '-24 hours'))"
+    ? `(active_parts = 0 OR active_parts_updated_at < datetime('now', '${MULTIPART_STALE_LOCK_WINDOW}'))`
     : "active_parts = 0";
   const resetStaleParts = allowStaleAbortRecovery ? ", active_parts = 0" : "";
   const values = ownerId
@@ -3924,9 +4068,15 @@ async function snapshotCurrentFileVersion(env: Env, entry: EntryRow): Promise<Fi
   const existing = await getFileVersion(env, entry.id, currentVersion);
   if (existing) return existing;
 
-  const object = await env.BUCKET.get(currentKey);
-  if (!object || !object.body) throw new Error("current file content not found");
-  const md5 = entry.md5 || await md5HexFromStream(object.body);
+  let md5 = entry.md5;
+  if (!md5 && !shouldUseMultipartUpload(entry.size)) {
+    const object = await env.BUCKET.get(currentKey);
+    if (!object || !object.body) throw new Error("current file content not found");
+    md5 = await md5HexFromStream(object.body);
+  } else {
+    const head = await env.BUCKET.head(currentKey);
+    if (!head) throw new Error("current file content not found");
+  }
 
   const record = {
     entry_id: entry.id,
@@ -3952,7 +4102,7 @@ async function snapshotCurrentFileVersion(env: Env, entry: EntryRow): Promise<Fi
 
 async function saveNewFileEntry(
   env: Env,
-  entry: { id: string; filename: string; contentType: string; size: number; md5: string; expiration: string | null; note: string | null; ownerId: string },
+  entry: { id: string; filename: string; contentType: string; size: number; md5: string | null; expiration: string | null; note: string | null; ownerId: string },
   reservation?: { id: string; consumeBytes: number; final: boolean },
   completionClaim?: { uploadId: string; token: string },
 ): Promise<void> {
@@ -4010,7 +4160,7 @@ async function commitFileContentUpdate(
   entry: EntryRow,
   contentType: string,
   size: number,
-  md5: string,
+  md5: string | null,
   objectKey: string,
   expectedVersion = Math.max(1, Number(entry.version || 1)),
   reservation?: { id: string; ownerId: string; consumeBytes: number },
@@ -4070,15 +4220,18 @@ async function listFileVersions(env: Env, entry: EntryRow): Promise<FileVersionR
 
   if (existing.results.length > 0) return existing.results;
 
-  const object = await env.BUCKET.get(currentObjectKey(entry));
+  const objectKey = currentObjectKey(entry);
   let md5 = entry.md5;
-  if (object?.body) md5 = await md5HexFromStream(object.body);
+  if (!md5 && !shouldUseMultipartUpload(entry.size)) {
+    const object = await env.BUCKET.get(objectKey);
+    if (object?.body) md5 = await md5HexFromStream(object.body);
+  }
   await env.DB.prepare(
     `INSERT OR IGNORE INTO file_versions
       (entry_id, version, filename, content_type, size, md5, created_time, object_key)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(entry.id, Math.max(1, Number(entry.version || 1)), entry.filename, entry.content_type, entry.size, md5, entry.upload_time, entry.id)
+    .bind(entry.id, Math.max(1, Number(entry.version || 1)), entry.filename, entry.content_type, entry.size, md5, entry.upload_time, objectKey)
     .run();
   if (!entry.md5 && md5) {
     await env.DB.prepare("UPDATE entries SET md5 = ? WHERE id = ?").bind(md5, entry.id).run();
@@ -4230,6 +4383,19 @@ async function ensureSaasClipboardMapping(
   return mapping;
 }
 
+async function putClipboardRecord(env: Env, key: string, record: ClipboardRecord): Promise<Response | null> {
+  try {
+    await env.CLIPBOARD.put(key, JSON.stringify(record));
+    return null;
+  } catch (err) {
+    const message = String((err as Error)?.message || err || "");
+    if (/429|too many|rate limit/i.test(message)) {
+      return json({ error: "too many save requests, please retry in a moment" }, 429);
+    }
+    return json({ error: "failed to save clipboard, please retry" }, 503);
+  }
+}
+
 async function getClipboardRecord(env: Env, slug: string, ownerId?: string | null): Promise<ClipboardRecord | null> {
   return env.CLIPBOARD.get(clipboardKey(slug, ownerId), "json");
 }
@@ -4319,6 +4485,43 @@ type AdminTargetUser = { id: string; name: string | null; email: string };
 
 function isProtectedAdminEmail(env: Env, email: string): boolean {
   return isSaasSuperadmin(email, env.SAAS_SUPERADMIN_EMAILS);
+}
+
+const TEMP_PW_UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+const TEMP_PW_LOWER = "abcdefghijkmnopqrstuvwxyz";
+const TEMP_PW_DIGIT = "23456789";
+const TEMP_PW_SYMBOL = "!@#$%&*";
+const TEMP_PW_ALL = TEMP_PW_UPPER + TEMP_PW_LOWER + TEMP_PW_DIGIT + TEMP_PW_SYMBOL;
+
+function randomCharFrom(alphabet: string): string {
+  const max = Math.floor(0x100000000 / alphabet.length) * alphabet.length;
+  const buf = new Uint32Array(1);
+  while (true) {
+    crypto.getRandomValues(buf);
+    if (buf[0] < max) return alphabet[buf[0] % alphabet.length];
+  }
+}
+
+export function generateTemporaryPassword(length = 16): string {
+  const targetLength = Math.max(12, Math.min(64, Math.floor(length)));
+  const chars = [
+    randomCharFrom(TEMP_PW_UPPER),
+    randomCharFrom(TEMP_PW_LOWER),
+    randomCharFrom(TEMP_PW_DIGIT),
+    randomCharFrom(TEMP_PW_SYMBOL),
+  ];
+  while (chars.length < targetLength) {
+    chars.push(randomCharFrom(TEMP_PW_ALL));
+  }
+  const shuffleBuf = new Uint32Array(chars.length);
+  crypto.getRandomValues(shuffleBuf);
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = shuffleBuf[i] % (i + 1);
+    const tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+  return chars.join("");
 }
 
 async function recordAdminAction(
@@ -4771,29 +4974,36 @@ function guestUploadPage(link: GuestLinkRow, message: string | null, isError: bo
       h1 { font-size: 34px; }
       .drop-zone { min-height: 170px; }
     }
-    body { padding: 0 24px; color: #111; background: #f6f5f4; font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
-    .wrap { max-width: 1280px; padding: 16px 0 28px; }
-    .back-link { color: #0075de; border: 0; border-radius: 8px; background: #e6f3fe; }
-    .back-link:hover { background: #d8edfc; transform: none; }
+    ${SHARED_TYPOGRAPHY_CSS}
+    body { padding: 0; color: var(--ps-ink); background: var(--ps-bg); font-family: var(--ps-font-sans); font-size: var(--ps-text-base); line-height: var(--ps-leading-base); }
+    .wrap { max-width: var(--ps-container-max); padding: 14px 24px 48px; }
+    .top-nav { margin: 0 0 18px; }
+    .back-link { min-height: 36px; padding: 7px 13px; color: var(--ps-blue); border: 1px solid transparent; border-radius: var(--ps-radius-sm); background: var(--ps-blue-soft); font-size: var(--ps-text-nav); font-weight: 600; line-height: 1.2; transition: background-color .18s ease, color .18s ease; }
+    .back-link:hover { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); transform: none; }
     .top-nav .back-link:first-child::before { content: ""; display: inline-block; flex: 0 0 22px; width: 22px; height: 22px; background: url("/favicon.svg") center / contain no-repeat; }
-    h1 { color: #111; font-size: clamp(40px,4.5vw,56px); font-weight: 600; line-height: 1.08; letter-spacing: -.04em; }
-    .hint { color: #615d59; }
-    .flash { border-radius: 8px; backdrop-filter: none; }
-    label { color: #615d59; }
-    input, textarea { color: #111; border-color: rgba(0,0,0,.16); border-radius: 8px; background: #fff; backdrop-filter: none; }
-    input:focus, textarea:focus { border-color: #0075de; box-shadow: 0 0 0 3px rgba(0,117,222,.12); }
-    .drop-zone { color: #111; border-color: rgba(0,0,0,.2); border-radius: 12px; background: #fff; }
-    .drop-zone.dragover { border-color: #0075de; background: #e6f3fe; box-shadow: none; }
-    .dz-secondary { color: #615d59; }
-    .dz-list { color: #615d59; border-color: rgba(0,0,0,.08); border-radius: 8px; background: #f6f5f4; }
-    button[type="submit"] { color: #fff; border: 1px solid #0075de; border-radius: 8px; background: #0075de; transition: background-color .2s ease; }
+    h1 { color: var(--ps-ink); font-size: var(--ps-text-title); font-weight: 650; line-height: var(--ps-leading-tight); letter-spacing: -.03em; margin: 8px 0 8px; }
+    .hint { color: var(--ps-muted); font-size: var(--ps-text-sm); margin: 0 0 18px; }
+    .guest-card { padding: var(--ps-card-padding); border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); }
+    .flash { border-radius: var(--ps-radius-sm); backdrop-filter: none; font-size: var(--ps-text-sm); margin: 0 0 14px; }
+    .ok { background: var(--ps-success-soft); color: var(--ps-success); border-color: rgba(24,134,75,.22); }
+    .err { background: var(--ps-danger-soft); color: var(--ps-danger-text); border-color: rgba(246,73,50,.28); }
+    label { color: var(--ps-muted); font-size: var(--ps-text-sm); font-weight: 500; margin: 14px 0 6px; }
+    .guest-card label:first-of-type { margin-top: 0; }
+    input, textarea { color: var(--ps-ink); border: 1px solid var(--ps-border-input); border-radius: var(--ps-radius-sm); background: var(--ps-surface); backdrop-filter: none; font-family: var(--ps-font-sans); font-size: var(--ps-text-btn); padding: 8px 13px; line-height: 1.4; }
+    input:focus, textarea:focus { border-color: var(--ps-blue); box-shadow: var(--ps-focus-ring); }
+    .drop-zone { color: var(--ps-ink); border: 1.5px dashed rgba(0,0,0,.18); border-radius: var(--ps-radius-card); background: var(--ps-surface-subtle); }
+    .drop-zone.dragover { border-color: var(--ps-blue); background: var(--ps-blue-soft); box-shadow: none; }
+    .dz-primary { font-size: var(--ps-text-sub); font-weight: 600; color: var(--ps-ink); }
+    .dz-secondary { color: var(--ps-muted); font-size: var(--ps-text-sm); }
+    .dz-list { color: var(--ps-muted); border: 1px solid var(--ps-border); border-radius: var(--ps-radius-sm); background: var(--ps-surface); font-size: var(--ps-text-sm); }
+    button[type="submit"] { color: #fff; border: 1px solid transparent; border-radius: var(--ps-radius-sm); background: var(--ps-blue); font-family: var(--ps-font-sans); font-size: var(--ps-text-btn); font-weight: 600; min-height: 38px; padding: 8px 18px; transition: background-color .18s ease; }
     button[type="submit"]::before { display: none; }
-    button[type="submit"]:hover { color: #fff; background: #0068c7; transform: none; }
-    .busy-card { color: #111; border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.1); }
-    .busy-spinner { border-color: rgba(0,117,222,.18); border-top-color: #0075de; }
-    @media (max-width: 980px) { body { padding: 0 16px; } .wrap { padding: 16px 0 24px; } }
-    @media (max-width: 600px) { body { font-size: 16px; line-height: 1.6; } h1 { font-size: clamp(30px, 8vw, 38px); line-height: 1.12; } h2 { font-size: 23px; } .hint, label, input, button, .flash { font-size: 15px; } .wrap { padding: 14px 0 22px; } }
-    @media (max-width: 360px) { body { padding: 0 12px; } h1 { font-size: 29px; } }
+    button[type="submit"]:hover { color: #fff; background: var(--ps-blue-hover); transform: none; }
+    .busy-card { color: var(--ps-ink); border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); box-shadow: var(--ps-shadow-menu); font-size: var(--ps-text-base); }
+    .busy-spinner { border-color: rgba(0,117,222,.18); border-top-color: var(--ps-blue); }
+    @media (max-width: 980px) { .wrap { padding: 12px 16px 40px; } h1 { font-size: var(--ps-text-title); } }
+    @media (max-width: 640px) { .wrap { padding: 10px 14px 36px; } }
+    @media (max-width: 360px) { .wrap { padding: 10px 12px 32px; } }
   </style>
 </head>
 <body>
@@ -4805,21 +5015,23 @@ function guestUploadPage(link: GuestLinkRow, message: string | null, isError: bo
     <h1>${escapeHtml(title)}</h1>
     <p class="hint">${escapeHtml(tr.hint_prefix)} ${escapeHtml(infoParts.join(" • "))}.</p>
     ${flash}
-    <form id="guest-form" method="post" enctype="multipart/form-data">
-      <input type="hidden" name="lang" value="${lang}" />
-      <label for="files">${escapeHtml(tr.files)}</label>
-      <input id="files" name="files" type="file" multiple class="hidden" />
-      <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="${escapeHtml(tr.drop_choose)}">
-        <div class="dz-primary">${escapeHtml(tr.drop_choose)}</div>
-        <div class="dz-secondary">${escapeHtml(tr.drop_support)}</div>
-        <div id="file-list" class="dz-list">${escapeHtml(tr.no_files)}</div>
-      </div>
-      <label for="pastedText">${escapeHtml(tr.or_paste)}</label>
-      <textarea id="pastedText" name="pastedText" placeholder="${escapeHtml(tr.paste_placeholder)}"></textarea>
-      <label for="note">${escapeHtml(tr.note_optional)}</label>
-      <input id="note" name="note" type="text" maxlength="240" />
-      <div class="actions"><button type="submit">${escapeHtml(tr.upload)}</button></div>
-    </form>
+    <section class="guest-card">
+      <form id="guest-form" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="lang" value="${lang}" />
+        <label for="files">${escapeHtml(tr.files)}</label>
+        <input id="files" name="files" type="file" multiple class="hidden" />
+        <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="${escapeHtml(tr.drop_choose)}">
+          <div class="dz-primary">${escapeHtml(tr.drop_choose)}</div>
+          <div class="dz-secondary">${escapeHtml(tr.drop_support)}</div>
+          <div id="file-list" class="dz-list">${escapeHtml(tr.no_files)}</div>
+        </div>
+        <label for="pastedText">${escapeHtml(tr.or_paste)}</label>
+        <textarea id="pastedText" name="pastedText" placeholder="${escapeHtml(tr.paste_placeholder)}"></textarea>
+        <label for="note">${escapeHtml(tr.note_optional)}</label>
+        <input id="note" name="note" type="text" maxlength="240" />
+        <div class="actions"><button type="submit">${escapeHtml(tr.upload)}</button></div>
+      </form>
+    </section>
   </main>
   <div id="guest-busy" class="busy-backdrop hidden" aria-live="polite" aria-busy="true">
     <div class="busy-card">
@@ -5032,39 +5244,43 @@ function clipboardListPage(_saasMode = false): string {
       h1 { font-size: 34px; }
       input { min-width: 0; }
     }
-    :root { --bg: #f6f5f4; --bg-2: #f6f5f4; --text: #111; --muted: #615d59; --line: rgba(0,0,0,.08); --line-soft: rgba(0,0,0,.08); --primary: #0075de; }
-    body { padding: 0 24px; color: #111; background: #f6f5f4; font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
-    .wrap { max-width: 1280px; }
-    .head { padding: 22px 0 12px; }
-    .page-nav { display: inline-flex; align-items: center; gap: 8px; }
-    .page-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 8px; color: #0075de; background: #e6f3fe; font-size: 14px; font-weight: 600; text-decoration: none; }
-    .page-nav a:hover { background: #d8edfc; }
-    h1 { color: #111; font-size: clamp(40px,4.5vw,56px); font-weight: 600; line-height: 1.08; letter-spacing: -.04em; }
-    input { color: #111; border-color: rgba(0,0,0,.16); border-radius: 8px; background: #fff; backdrop-filter: none; }
-    input:focus { border-color: #0075de; box-shadow: 0 0 0 3px rgba(0,117,222,.12); }
-    button { color: #0075de; border: 1px solid transparent; border-radius: 8px; background: #e6f3fe; transition: color .2s ease, background-color .2s ease; }
+    ${SHARED_TOPBAR_CSS}
+    :root { --bg: var(--ps-bg); --bg-2: var(--ps-bg); --text: var(--ps-ink); --muted: var(--ps-muted); --line: var(--ps-border); --line-soft: var(--ps-border); --primary: var(--ps-blue); }
+    body { padding: 0; color: var(--ps-ink); background: var(--ps-bg); font-family: var(--ps-font-sans); font-size: var(--ps-text-base); line-height: var(--ps-leading-base); }
+    button { font-family: var(--ps-font-sans); }
+    .wrap { max-width: var(--ps-container-max); margin: 0 auto; padding: 12px 24px 48px; }
+    .head { padding: 8px 0 18px; margin-bottom: 0; }
+    h1 { color: var(--ps-ink); font-size: var(--ps-text-title); font-weight: 650; line-height: var(--ps-leading-tight); letter-spacing: -.03em; }
+    input { color: var(--ps-ink); border: 1px solid var(--ps-border-input); border-radius: var(--ps-radius-sm); background: var(--ps-surface); backdrop-filter: none; font-family: var(--ps-font-sans); font-size: var(--ps-text-btn); line-height: 1.4; padding: 8px 13px; min-height: 38px; }
+    input:focus { border-color: var(--ps-blue); box-shadow: var(--ps-focus-ring); }
+    button { color: var(--ps-blue); border: 1px solid transparent; border-radius: var(--ps-radius-sm); background: var(--ps-blue-soft); font-family: var(--ps-font-sans); font-size: var(--ps-text-btn-sm); font-weight: 600; min-height: 34px; padding: 5px 11px; transition: color .18s ease, background-color .18s ease; }
     button::before { display: none; }
-    button:hover { color: #005fb8; background: #d8edfc; transform: none; }
-    #go { color: #fff; background: #0075de; }
-    #go:hover { color: #fff; background: #0068c7; }
-    .card { border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; backdrop-filter: none; }
-    table { background: #fff; }
-    th, td { border-bottom-color: rgba(0,0,0,.08); }
-    th { color: #615d59; }
-    .muted { color: #615d59; }
-    a { color: #0075de; }
-    @media (max-width: 980px) { body { padding: 0 16px; } }
-    @media (max-width: 600px) { body { font-size: 16px; line-height: 1.6; } h1 { font-size: clamp(30px, 8vw, 38px); line-height: 1.12; } h2 { font-size: 23px; } p, li, th, td, button, input, .muted { font-size: 15px; } .page-nav a { min-height: 42px; font-size: 14px; } }
-    @media (max-width: 360px) { body { padding: 0 12px; } h1 { font-size: 29px; } }
+    button:hover { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); transform: none; }
+    #go { color: #fff; background: var(--ps-blue); min-height: 38px; font-size: var(--ps-text-btn); padding: 8px 15px; }
+    #go:hover { color: #fff; background: var(--ps-blue-hover); }
+    #delete-selected { color: #fff; background: var(--ps-danger); min-height: 36px; font-size: var(--ps-text-btn-sm); padding: 6px 13px; }
+    #delete-selected:hover { color: #fff; background: var(--ps-danger-hover); }
+    td button { color: var(--ps-danger-text); background: var(--ps-danger-soft); }
+    td button:hover { color: var(--ps-danger-text); background: var(--ps-danger-soft-hover); }
+    .card { border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); backdrop-filter: none; }
+    table { background: var(--ps-surface); font-size: var(--ps-text-base); }
+    th, td { padding: 12px 16px; border-bottom-color: rgba(0,0,0,.055); font-size: var(--ps-text-base); }
+    th { color: var(--ps-muted); font-size: var(--ps-text-xs); font-weight: 600; background: var(--ps-surface-subtle); border-bottom-color: var(--ps-border); }
+    tbody tr { transition: background-color .15s ease; }
+    tbody tr:hover { background: var(--ps-surface-hover); }
+    .muted { color: var(--ps-muted); font-size: var(--ps-text-sm); }
+    a { color: var(--ps-blue); }
+    @media (max-width: 980px) { body { padding: 0; } .wrap { padding: 12px 16px 40px; } h1 { font-size: var(--ps-text-title); } }
+    @media (max-width: 640px) { .wrap { padding: 10px 14px 36px; } th, td { padding: 10px 12px; } }
+    @media (max-width: 360px) { .wrap { padding: 10px 12px 32px; } }
   </style>
 </head>
 <body>
+  ${renderSharedTopbar({ active: "clips", saasMode: _saasMode, showAdminLink: false, showSystemMenu: true, showLogout: _saasMode })}
   <main class="wrap">
     <div class="head">
       <h1 data-i18n="page_title">Clip Notes</h1>
       <div class="head-right">
-        <nav class="page-nav" aria-label="主导航"><a href="/" data-i18n="home">主页</a><a href="/app" data-i18n="upload_files">上传文件</a></nav>
-        <button id="lang-toggle" type="button">中文</button>
         <div class="new">
           <input id="name" type="text" maxlength="64" data-i18n-placeholder="name_placeholder" placeholder="Enter a name, e.g. zhangsan" />
           <button id="go" type="button" data-i18n="open_create">Open / create note</button>
@@ -5095,6 +5311,7 @@ function clipboardListPage(_saasMode = false): string {
     </div>
   </main>
   <script>
+    ${SHARED_TOPBAR_SCRIPT}
     (function() {
       var I18N = {
         en: {
@@ -5312,6 +5529,7 @@ function clipboardListPage(_saasMode = false): string {
       function applyLanguage() {
         document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
         document.title = t("document_title");
+        window.PicoShareNav.apply(lang);
         document.querySelectorAll("[data-i18n]").forEach(function(element) {
           var key = element.getAttribute("data-i18n");
           element.textContent = t(key);
@@ -5320,7 +5538,6 @@ function clipboardListPage(_saasMode = false): string {
           var key = element.getAttribute("data-i18n-placeholder");
           element.setAttribute("placeholder", t(key));
         });
-        document.getElementById("lang-toggle").textContent = t("language_switch");
         selectAllCheckbox.setAttribute("aria-label", t("select_all_notes"));
         renderList();
       }
@@ -5356,6 +5573,16 @@ function clipboardListPage(_saasMode = false): string {
       nameInput.addEventListener("keydown", function(evt) {
         if (evt.key === "Enter") go();
       });
+      window.PicoShareNav.bind({
+        getLang: function() { return lang; },
+        onExternalLang: function(next) { lang = next; applyLanguage(); }
+      });
+      if (canDelete) {
+        fetch("/api/account", { credentials: "same-origin" })
+          .then(function(r) { return r.ok ? r.json() : null; })
+          .then(function(acc) { if (acc && acc.isSuperadmin) window.PicoShareNav.setAdmin(true); })
+          .catch(function() {});
+      }
       applyLanguage();
       loadList();
     })();
@@ -5522,34 +5749,43 @@ function clipboardDetailPage(
       .grid { grid-template-columns: 1fr; min-height: auto; }
       textarea { height: 55vh; }
     }
-    :root { --bg: #f6f5f4; --bg-2: #f6f5f4; --text: #111; --muted: #615d59; --line: rgba(0,0,0,.08); --line-soft: rgba(0,0,0,.08); --primary: #0075de; --ok: #0075de; }
-    body { padding: 16px 24px; color: #111; background: #f6f5f4; font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
-    .top, .grid { max-width: 1280px; }
-    .top { border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; backdrop-filter: none; }
-    .title { color: #111; font-weight: 600; letter-spacing: -.035em; }
-    .title::before { content: ""; display: inline-block; flex: 0 0 32px; width: 32px; height: 32px; background: url("/favicon.svg") center / contain no-repeat; }
-    .title small, .muted { color: #615d59; }
+    ${SHARED_TYPOGRAPHY_CSS}
+    :root { --bg: var(--ps-bg); --bg-2: var(--ps-bg); --text: var(--ps-ink); --muted: var(--ps-muted); --line: var(--ps-border); --line-soft: var(--ps-border); --primary: var(--ps-blue); --ok: var(--ps-success); }
+    body { padding: 14px 24px 40px; color: var(--ps-ink); background: var(--ps-bg); font-family: var(--ps-font-sans); font-size: var(--ps-text-base); line-height: var(--ps-leading-base); }
+    .top, .grid { max-width: var(--ps-container-max); }
+    .top { margin: 0 auto 14px; padding: 14px 20px; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); backdrop-filter: none; }
+    .title { color: var(--ps-ink); font-size: var(--ps-text-section); font-weight: 650; line-height: var(--ps-leading-tight); letter-spacing: -.025em; }
+    .title::before { content: ""; display: inline-block; flex: 0 0 28px; width: 28px; height: 28px; background: url("/favicon.svg") center / contain no-repeat; }
+    .title small { color: var(--ps-muted); font-size: var(--ps-text-sm); font-weight: 500; }
+    .muted { color: var(--ps-muted); font-size: var(--ps-text-sm); }
+    .msg { font-size: var(--ps-text-sm); color: var(--ps-success); }
     .action { flex-wrap: wrap; }
     .page-nav { display: inline-flex; align-items: center; gap: 8px; }
-    .page-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 8px; color: #0075de; background: #e6f3fe; font-size: 14px; font-weight: 600; text-decoration: none; }
-    .page-nav a:hover { background: #d8edfc; }
-    button { color: #0075de; border-color: transparent; border-radius: 8px; background: #e6f3fe; transition: color .2s ease, background-color .2s ease; }
+    .page-nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 7px 13px; border-radius: var(--ps-radius-sm); color: var(--ps-blue); background: var(--ps-blue-soft); font-size: var(--ps-text-nav); font-weight: 600; line-height: 1.2; text-decoration: none; transition: background-color .18s ease, color .18s ease; }
+    .page-nav a:hover { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); }
+    button { color: var(--ps-blue); border: 1px solid transparent; border-radius: var(--ps-radius-sm); background: var(--ps-blue-soft); font-family: var(--ps-font-sans); font-size: var(--ps-text-btn); font-weight: 600; min-height: 36px; padding: 7px 13px; transition: color .18s ease, background-color .18s ease; }
     button::before { display: none; }
-    button:hover { color: #005fb8; background: #d8edfc; transform: none; }
-    button.secondary { color: #0075de; border-color: transparent; background: #e6f3fe; }
-    button.secondary:hover { color: #005fb8; background: #d8edfc; }
-    #save { color: #fff; border-color: #0075de; background: #0075de; }
-    #save:hover { color: #fff; background: #0068c7; }
-    .grid { gap: 16px; }
-    .editor-wrap, .card { border-color: rgba(0,0,0,.08); border-radius: 12px; background: #fff; backdrop-filter: none; }
-    textarea { color: #111; background: #fff; }
-    .card h3, .stats b { color: #111; }
-    .link-row input, .stack input[type="text"], .stack input[type="password"], .stack select { color: #111; border-color: rgba(0,0,0,.16); border-radius: 8px; background: #fff; }
-    .link-row input:focus, .stack input[type="text"]:focus, .stack input[type="password"]:focus, .stack select:focus { border-color: #0075de; box-shadow: 0 0 0 3px rgba(0,117,222,.12); }
-    a { color: #0075de; }
-    @media (max-width: 980px) { body { padding: 12px 16px; } .top { flex-wrap: wrap; } .action { width: 100%; justify-content: flex-start; } }
-    @media (max-width: 600px) { body { padding: 12px; font-size: 16px; line-height: 1.6; } h1 { font-size: clamp(30px, 8vw, 38px); line-height: 1.12; } .card h3 { font-size: 17px; } .muted { font-size: 14px; } button, input, select, label { font-size: 15px; } .top { gap: 10px; } .action { gap: 8px; } }
-    @media (max-width: 360px) { body { padding: 10px; } h1 { font-size: 29px; } }
+    button:hover { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); transform: none; }
+    button.secondary { color: var(--ps-blue); border-color: transparent; background: var(--ps-blue-soft); }
+    button.secondary:hover { color: var(--ps-blue-text-hover); background: var(--ps-blue-soft-hover); }
+    #save, #set-password-btn { color: #fff; border-color: transparent; background: var(--ps-blue); }
+    #save:hover, #set-password-btn:hover { color: #fff; background: var(--ps-blue-hover); }
+    .hidden { display: none !important; }
+    .msg.err { color: var(--ps-danger-text); }
+    .grid { gap: 14px; }
+    .side { gap: 14px; }
+    .editor-wrap, .card { border: 1px solid var(--ps-border); border-radius: var(--ps-radius-card); background: var(--ps-surface); backdrop-filter: none; }
+    .card { padding: 18px 20px; }
+    textarea { color: var(--ps-ink); background: var(--ps-surface); font-family: var(--ps-font-sans); font-size: 15px; line-height: 1.65; padding: 20px 22px; }
+    .card h3 { color: var(--ps-ink); font-size: var(--ps-text-sub); font-weight: 600; margin: 0 0 12px; }
+    .stats b { color: var(--ps-ink); font-size: var(--ps-text-kpi); font-weight: 650; line-height: 1.15; }
+    .stats span { font-size: var(--ps-text-xs); color: var(--ps-muted); }
+    .link-row input, .stack input[type="text"], .stack input[type="password"], .stack select { color: var(--ps-ink); border: 1px solid var(--ps-border-input); border-radius: var(--ps-radius-sm); background: var(--ps-surface); font-family: var(--ps-font-sans); font-size: var(--ps-text-btn); padding: 8px 12px; line-height: 1.4; }
+    .link-row input:focus, .stack input[type="text"]:focus, .stack input[type="password"]:focus, .stack select:focus { border-color: var(--ps-blue); box-shadow: var(--ps-focus-ring); }
+    a { color: var(--ps-blue); }
+    @media (max-width: 980px) { body { padding: 12px 16px 32px; } .top { flex-wrap: wrap; padding: 14px 16px; } .action { width: 100%; justify-content: flex-start; } }
+    @media (max-width: 640px) { body { padding: 10px 14px 28px; } .top { gap: 10px; } .action { gap: 6px; } .card { padding: 16px; } }
+    @media (max-width: 360px) { body { padding: 10px 12px 24px; } }
   </style>
 </head>
 <body>
@@ -5616,6 +5852,7 @@ function clipboardDetailPage(
           notes_list: "Notes list", open_list: "Open list", content_placeholder: "Write a note and keep it in sync across devices.", switch_language: "Switch to Chinese",
           encrypted: "Status: password protected", not_encrypted: "Status: not protected", encrypted_unlock: "This note is protected. Enter its password to unlock it.",
           plan_limit_upload: "This note exceeds your plan limit. Upload it as a file instead.", content_too_long: "The note is too long.", wrong_password: "The password is incorrect or missing.",
+          session_expired: "Your session has expired. Please sign in again.", save_rate_limited: "Saving too quickly, retrying…",
           current_password_wrong: "The current password is incorrect.", saved: "Saved", auto_saved: "Saved automatically when you left the page.", unlocked: "Unlocked",
           password_updated: "Password updated", password_removed: "Password protection removed", copied: "Copied", note_limit_reached: "You have reached the note limit for this plan."
         },
@@ -5627,6 +5864,7 @@ function clipboardDetailPage(
           notes_list: "剪贴板列表", open_list: "打开列表页", content_placeholder: "可以随便记录点什么，支持多设备同步编辑。", switch_language: "Switch to English",
           encrypted: "状态：已加密", not_encrypted: "状态：未加密", encrypted_unlock: "该便签已加密，请输入密码后解锁",
           plan_limit_upload: "便签内容超出套餐限制，请上传为文件", content_too_long: "内容过长", wrong_password: "密码错误或未提供密码",
+          session_expired: "登录状态已过期，请重新登录后保存", save_rate_limited: "保存过于频繁，请稍后重试",
           current_password_wrong: "当前密码错误", saved: "已保存", auto_saved: "鼠标移出已自动保存", unlocked: "已解锁",
           password_updated: "密码已更新", password_removed: "密码已取消", copied: "已复制", note_limit_reached: "已达到当前套餐的云便签数量上限。"
         }
@@ -5648,6 +5886,8 @@ function clipboardDetailPage(
       var isPublicRoute = ${publicRoute ? "true" : "false"};
       var maxContentBytes = ${JSON.stringify(maxContentBytes)};
       var contentEl = document.getElementById("content");
+      var canEdit = !isPublicRoute;
+      var canManagePassword = !isPublicRoute;
       var msgEl = document.getElementById("msg");
       var urlEl = document.getElementById("url");
       var unlockPasswordEl = document.getElementById("unlock-password");
@@ -5658,8 +5898,14 @@ function clipboardDetailPage(
       var hasPassword = false;
       var isDirty = false;
       var isSaving = false;
+      var pendingSave = false;
+      var pendingSilent = true;
       var lastSavedContent = "";
+      var lastWriteAt = 0;
       var autoSaveTimer = null;
+      var retryTimer = null;
+      var msgTimer = null;
+      var MIN_WRITE_INTERVAL_MS = 1100;
       if (isPublicRoute) {
         contentEl.readOnly = true;
         document.getElementById("save").classList.add("hidden");
@@ -5682,10 +5928,16 @@ function clipboardDetailPage(
         }
       } catch {}
 
-      function setMsg(text) {
+      function setMsg(text, isError) {
+        if (msgTimer) { clearTimeout(msgTimer); msgTimer = null; }
         msgEl.textContent = text || "";
+        msgEl.classList.toggle("err", Boolean(isError));
         if (!text) return;
-        setTimeout(function() { msgEl.textContent = ""; }, 1600);
+        msgTimer = setTimeout(function() {
+          msgEl.textContent = "";
+          msgEl.classList.remove("err");
+          msgTimer = null;
+        }, isError ? 4000 : 1800);
       }
 
       async function responseError(res) {
@@ -5696,7 +5948,10 @@ function clipboardDetailPage(
           if (body && typeof body.error === "string") message = body.error;
         } catch {}
         if (message === "clipboard limit reached") return new Error(t("note_limit_reached"));
-        if (message === "clipboard exceeds plan limit") return new Error(t("plan_limit_upload"));
+        if (res.status === 413 || message === "clipboard text exceeds this plan's limit" || message === "clipboard exceeds plan limit") {
+          return new Error(t("plan_limit_upload"));
+        }
+        if (res.status === 429) return new Error(t("save_rate_limited"));
         return new Error(message || "Request failed");
       }
 
@@ -5719,35 +5974,41 @@ function clipboardDetailPage(
         document.getElementById("char-count").textContent = String(text.length);
       }
 
+      function applyEditControls() {
+        if (isPublicRoute) {
+          contentEl.readOnly = !canEdit;
+          document.getElementById("save").classList.toggle("hidden", !canEdit);
+          document.getElementById("set-password-btn").classList.toggle("hidden", !canManagePassword);
+          newPasswordEl.classList.toggle("hidden", !canManagePassword);
+        }
+      }
+
       async function load() {
         var headers = {};
         if (clipPassword) headers["x-clip-password"] = clipPassword;
         var res = await fetch(itemApiPath, { headers: headers });
         if (res.status === 401) {
-          hasPassword = true;
-          if (clipPassword) {
-            clipPassword = "";
-            unlockPasswordEl.value = "";
-            persistPassword("");
+          var unauthBody = null;
+          try { unauthBody = await res.json(); } catch {}
+          if (unauthBody && unauthBody.hasPassword) {
+            hasPassword = true;
+            if (clipPassword) {
+              clipPassword = "";
+              unlockPasswordEl.value = "";
+              persistPassword("");
+            }
+            setLockState();
+            throw new Error(t("encrypted_unlock"));
           }
-          setLockState();
-          throw new Error(t("encrypted_unlock"));
+          throw new Error(t("session_expired"));
         }
         if (!res.ok) throw await responseError(res);
         var data = await res.json();
         if (typeof data.maxContentBytes === "number") maxContentBytes = data.maxContentBytes;
         if (isSaas && data.publicId) urlEl.value = location.origin + "/c/" + encodeURIComponent(data.publicId);
-        if (isPublicRoute) contentEl.readOnly = !data.canEdit;
-        if (isPublicRoute && data.canEdit) {
-          document.getElementById("save").classList.remove("hidden");
-          document.getElementById("set-password-btn").classList.remove("hidden");
-          newPasswordEl.classList.remove("hidden");
-        }
-        if (isPublicRoute && !data.canEdit) {
-          document.getElementById("save").classList.add("hidden");
-          document.getElementById("set-password-btn").classList.add("hidden");
-          newPasswordEl.classList.add("hidden");
-        }
+        canEdit = Boolean(data.canEdit);
+        canManagePassword = typeof data.canManagePassword === "boolean" ? data.canManagePassword : (!isPublicRoute && canEdit);
+        applyEditControls();
         hasPassword = !!data.hasPassword;
         if (!hasPassword) persistPassword("");
         else if (clipPassword) persistPassword(clipPassword);
@@ -5761,53 +6022,99 @@ function clipboardDetailPage(
       function scheduleAutoSave() {
         if (autoSaveTimer) clearTimeout(autoSaveTimer);
         autoSaveTimer = setTimeout(function() {
-          save(true).catch(function() {});
+          autoSaveTimer = null;
+          save(true).catch(function(err) {
+            setMsg(String((err && err.message) || err), true);
+          });
         }, 900);
       }
 
+      function scheduleQueuedSave(delayMs, silent) {
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(function() {
+          retryTimer = null;
+          var runSilent = pendingSilent && Boolean(silent);
+          pendingSave = false;
+          pendingSilent = true;
+          save(runSilent).catch(function(err) {
+            setMsg(String((err && err.message) || err), true);
+          });
+        }, Math.max(0, delayMs));
+      }
+
       async function save(silent) {
-        if (isSaving) return;
+        if (isPublicRoute && !canEdit) return;
+        if (isSaving) {
+          pendingSave = true;
+          pendingSilent = pendingSilent && Boolean(silent);
+          return;
+        }
         var text = String(contentEl.value || "");
         var textBytes = new TextEncoder().encode(text).byteLength;
         if ((maxContentBytes !== null && textBytes > maxContentBytes) || (!isSaas && text.length > ${MAX_CLIPBOARD_CHARS})) {
-          if (!silent) setMsg(isSaas ? t("plan_limit_upload") : t("content_too_long"));
+          setMsg(isSaas ? t("plan_limit_upload") : t("content_too_long"), true);
           return;
         }
-        if (!isDirty && text === lastSavedContent) return;
+        if (!isDirty && text === lastSavedContent) {
+          if (!silent) setMsg(t("saved"), false);
+          return;
+        }
+        var elapsed = Date.now() - lastWriteAt;
+        if (lastWriteAt > 0 && elapsed < MIN_WRITE_INTERVAL_MS) {
+          pendingSave = true;
+          pendingSilent = pendingSilent && Boolean(silent);
+          scheduleQueuedSave(MIN_WRITE_INTERVAL_MS - elapsed, pendingSilent);
+          return;
+        }
         isSaving = true;
-        var res = await fetch(itemApiPath, {
-          method: "PUT",
-          headers: authHeaders(),
-          body: JSON.stringify({ content: text }),
-        });
-        if (res.status === 401) {
-          clipPassword = "";
-          unlockPasswordEl.value = "";
-          persistPassword("");
+        try {
+          var res = await fetch(itemApiPath, {
+            method: "PUT",
+            headers: authHeaders(),
+            body: JSON.stringify({ content: text }),
+          });
+          if (res.status === 401) {
+            var unauthBody = null;
+            try { unauthBody = await res.json(); } catch {}
+            if (unauthBody && unauthBody.hasPassword) {
+              clipPassword = "";
+              unlockPasswordEl.value = "";
+              persistPassword("");
+              throw new Error(t("wrong_password"));
+            }
+            throw new Error(t("session_expired"));
+          }
+          if (!res.ok) {
+            throw await responseError(res);
+          }
+          var data = await res.json();
+          lastWriteAt = Date.now();
+          if (typeof data.maxContentBytes === "number") maxContentBytes = data.maxContentBytes;
+          hasPassword = !!data.hasPassword;
+          if (isSaas && data.publicId) urlEl.value = location.origin + "/c/" + encodeURIComponent(data.publicId);
+          lastSavedContent = text;
+          isDirty = String(contentEl.value || "") !== text;
+          setLockState();
+          if (!silent) setMsg(t("saved"), false);
+        } finally {
           isSaving = false;
-          throw new Error(t("wrong_password"));
+          var hasUnsavedChanges = String(contentEl.value || "") !== lastSavedContent;
+          if (pendingSave || hasUnsavedChanges) {
+            var nextSilent = pendingSave ? pendingSilent : true;
+            var waitMs = lastWriteAt > 0 ? Math.max(0, MIN_WRITE_INTERVAL_MS - (Date.now() - lastWriteAt)) : 0;
+            scheduleQueuedSave(waitMs, nextSilent);
+          }
         }
-        if (!res.ok) {
-          isSaving = false;
-          throw await responseError(res);
-        }
-        var data = await res.json();
-        if (typeof data.maxContentBytes === "number") maxContentBytes = data.maxContentBytes;
-        hasPassword = !!data.hasPassword;
-        if (isSaas && data.publicId) urlEl.value = location.origin + "/c/" + encodeURIComponent(data.publicId);
-        isSaving = false;
-        isDirty = false;
-        lastSavedContent = text;
-        setLockState();
-        if (!silent) setMsg(t("saved"));
       }
 
       function saveOnMouseLeave() {
-        if (!isDirty) return;
+        if (!isDirty && String(contentEl.value || "") === lastSavedContent) return;
         save(false).then(function() {
-          setMsg(t("auto_saved"));
+          if (!isSaving && !pendingSave && String(contentEl.value || "") === lastSavedContent) {
+            setMsg(t("auto_saved"), false);
+          }
         }).catch(function(err) {
-          setMsg(String((err && err.message) || err));
+          setMsg(String((err && err.message) || err), true);
         });
       }
 
@@ -5873,13 +6180,13 @@ function clipboardDetailPage(
         scheduleAutoSave();
       });
       document.getElementById("save").addEventListener("click", function() {
-        save(false).catch(function(err) { setMsg(String((err && err.message) || err)); });
+        save(false).catch(function(err) { setMsg(String((err && err.message) || err), true); });
       });
       document.getElementById("unlock-btn").addEventListener("click", function() {
-        unlock().catch(function(err) { setMsg(String((err && err.message) || err)); });
+        unlock().catch(function(err) { setMsg(String((err && err.message) || err), true); });
       });
       document.getElementById("set-password-btn").addEventListener("click", function() {
-        updatePassword().catch(function(err) { setMsg(String((err && err.message) || err)); });
+        updatePassword().catch(function(err) { setMsg(String((err && err.message) || err), true); });
       });
       document.getElementById("copy-url").addEventListener("click", function() {
         navigator.clipboard.writeText(urlEl.value).then(function() { setMsg(t("copied")); });
@@ -5889,14 +6196,14 @@ function clipboardDetailPage(
       });
       document.addEventListener("mouseleave", saveOnMouseLeave);
       document.addEventListener("visibilitychange", function() {
-        if (document.hidden && isDirty) {
-          save(true).catch(function() {});
+        if (document.hidden && (isDirty || String(contentEl.value || "") !== lastSavedContent)) {
+          save(true).catch(function(err) { setMsg(String((err && err.message) || err), true); });
         }
       });
 
       applyLanguage();
       setLockState();
-      load().catch(function(err) { setMsg(String((err && err.message) || err)); });
+      load().catch(function(err) { setMsg(String((err && err.message) || err), true); });
     })();
   </script>
 </body>
@@ -5982,6 +6289,30 @@ export default {
       });
     }
 
+    if (url.pathname === "/admin/users" && request.method === "GET") {
+      if (!saasEnabled) return new Response("Not Found", { status: 404, headers: withCors() });
+      const principal = await resolvePrincipal(request, env, auth, true);
+      const superadmin = principal ? await resolveSaasSuperadmin(request, env, auth, principal) : null;
+      if (!superadmin) {
+        return Response.redirect(new URL("/account", url).toString(), 302);
+      }
+      return new Response(adminUsersPage(), {
+        headers: withCors({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow, noarchive" }),
+      });
+    }
+
+    if (url.pathname === "/admin/user-files" && request.method === "GET") {
+      if (!saasEnabled) return new Response("Not Found", { status: 404, headers: withCors() });
+      const principal = await resolvePrincipal(request, env, auth, true);
+      const superadmin = principal ? await resolveSaasSuperadmin(request, env, auth, principal) : null;
+      if (!superadmin) {
+        return Response.redirect(new URL("/account", url).toString(), 302);
+      }
+      return new Response(adminUserFilesPage(), {
+        headers: withCors({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow, noarchive" }),
+      });
+    }
+
     if (url.pathname === "/api-docs" && request.method === "GET") {
       return new Response(apiDocsPage(url.origin), {
         headers: withCors({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }),
@@ -6023,6 +6354,7 @@ export default {
       h.set("Content-Disposition", "inline");
       h.set("Cache-Control", "no-cache, must-revalidate");
       if (entry.md5) h.set("ETag", `"${entry.md5}"`);
+      else if (obj.httpEtag) h.set("ETag", obj.httpEtag);
       setSharedFileContentType(h, entry);
       return new Response(obj.body, { headers: h });
     }
@@ -6050,6 +6382,7 @@ export default {
       h.set("Content-Disposition", `inline; filename="${entry.filename}"`);
       h.set("Cache-Control", "no-cache, must-revalidate");
       if (entry.md5) h.set("ETag", `"${entry.md5}"`);
+      else if (obj.httpEtag) h.set("ETag", obj.httpEtag);
       setSharedFileContentType(h, entry);
       return new Response(obj.body, { headers: h });
     }
@@ -6282,11 +6615,12 @@ export default {
       if (publicRoute && !saasEnabled) return new Response("Not Found", { status: 404, headers: withCors() });
       const itemBase = publicRoute ? "/clipboard-api/public/" : "/clipboard-api/item/";
       const passwordSuffix = "/password";
-      const isPasswordRoute = url.pathname.endsWith(passwordSuffix);
+      const pathTail = url.pathname.slice(itemBase.length);
+      const isPasswordRoute = pathTail.length > passwordSuffix.length && pathTail.endsWith(passwordSuffix);
       const keyRaw = decodeURIComponent(
         isPasswordRoute
-          ? url.pathname.slice(itemBase.length, -passwordSuffix.length)
-          : url.pathname.slice(itemBase.length),
+          ? pathTail.slice(0, -passwordSuffix.length)
+          : pathTail,
       );
 
       let ownerId: string | undefined;
@@ -6305,19 +6639,21 @@ export default {
         slug = mapping.slug;
         principal = await resolvePrincipal(request, env, auth, true);
         canEdit = Boolean(principal && (principal.isAdmin || principal.ownerId === ownerId));
-        if (request.method !== "GET" && !canEdit) return unauthorized();
-        if (principal?.userId && canEdit) {
+        const canEditSharedContent = request.method === "PUT" && !isPasswordRoute;
+        if (request.method !== "GET" && !canEdit && !canEditSharedContent) return unauthorized();
+        if (ownerId && ownerId !== ADMIN_OWNER_ID && ownerId !== LOCAL_OWNER_ID) {
+          const ownerEntitlement = await getAccountEntitlement(env, ownerId);
+          maxClipboardBytes = ownerEntitlement.limits.maxClipboardBytes;
+          maxClipboards = ownerEntitlement.limits.maxClipboards;
+        }
+        if (principal?.userId && canEdit && principal.authType === "api-key") {
           const entitlement = await getAccountEntitlement(env, principal.userId);
-          maxClipboardBytes = entitlement.limits.maxClipboardBytes;
-          maxClipboards = entitlement.limits.maxClipboards;
-          if (principal.authType === "api-key") {
-            const usage = await recordApiRequest(env, principal.userId, entitlement.limits.monthlyApiRequests, entitlement.limits.apiRequestsPerMinute);
-            if (!usage.allowed) return json({
-              error: usage.reason === "rate" ? "API request rate limit reached" : "monthly API request limit reached",
-              used: usage.used,
-              retryAfterSeconds: usage.reason === "rate" ? 60 : undefined,
-            }, 429);
-          }
+          const usage = await recordApiRequest(env, principal.userId, entitlement.limits.monthlyApiRequests, entitlement.limits.apiRequestsPerMinute);
+          if (!usage.allowed) return json({
+            error: usage.reason === "rate" ? "API request rate limit reached" : "monthly API request limit reached",
+            used: usage.used,
+            retryAfterSeconds: usage.reason === "rate" ? 60 : undefined,
+          }, 429);
         }
       } else {
         slug = sanitizeClipboardSlug(keyRaw);
@@ -6371,13 +6707,14 @@ export default {
           updatedAt: now,
           passwordHash: newPassword ? await sha256Hex(newPassword) : null,
         };
-        await env.CLIPBOARD.put(clipboardKey(slug, ownerId), JSON.stringify(next));
+        const kvError = await putClipboardRecord(env, clipboardKey(slug, ownerId), next);
+        if (kvError) return kvError;
         return json({
           ok: true,
           hasPassword: Boolean(next.passwordHash),
           publicId: next.publicId,
           updatedAt: now,
-          maxContentBytes: canEdit ? maxClipboardBytes : null,
+          maxContentBytes: maxClipboardBytes,
         });
       }
 
@@ -6391,21 +6728,24 @@ export default {
             updatedAt: null,
             hasPassword: false,
             canEdit,
-            maxContentBytes: canEdit ? maxClipboardBytes : null,
+            canManagePassword: canEdit,
+            maxContentBytes: maxClipboardBytes,
             ...calculateClipboardStats(""),
           });
         }
         const authorized = canEdit ? { ok: true, normalized: null } : await authorizeClipboardRequest(request, existing);
         if (!authorized.ok) return json({ error: "password required", hasPassword: true }, 401);
+        const canEditSharedContent = publicRoute && authorized.ok;
         return jsonNoStore({
           slug: existing.slug,
           publicId: mapping?.public_id || existing.publicId,
-          canEdit,
+          canEdit: canEdit || canEditSharedContent,
+          canManagePassword: canEdit,
           content: existing.content,
           createdAt: existing.createdAt,
           updatedAt: existing.updatedAt,
           hasPassword: Boolean(existing.passwordHash),
-          maxContentBytes: canEdit ? maxClipboardBytes : null,
+          maxContentBytes: maxClipboardBytes,
           ...calculateClipboardStats(existing.content),
         });
       }
@@ -6440,14 +6780,15 @@ export default {
           updatedAt: now,
           passwordHash: existing?.passwordHash || null,
         };
-        await env.CLIPBOARD.put(clipboardKey(slug, ownerId), JSON.stringify(next));
+        const kvError = await putClipboardRecord(env, clipboardKey(slug, ownerId), next);
+        if (kvError) return kvError;
         return json({
           ok: true,
           slug,
           publicId: next.publicId,
           updatedAt: now,
           hasPassword: Boolean(next.passwordHash),
-          maxContentBytes: canEdit ? maxClipboardBytes : null,
+          maxContentBytes: maxClipboardBytes,
           ...calculateClipboardStats(content),
         });
       }
@@ -6584,6 +6925,8 @@ export default {
 
         if (url.pathname === "/api/admin/users" && request.method === "GET") {
           const search = (url.searchParams.get("search") || "").trim().slice(0, 100);
+          const planFilter = (url.searchParams.get("plan") || "all").trim().toLowerCase();
+          const sortParam = (url.searchParams.get("sort") || "newest").trim().toLowerCase();
           const limit = Math.max(1, Math.min(50, Number.parseInt(url.searchParams.get("limit") || "20", 10) || 20));
           const offset = Math.max(0, Math.min(1_000_000, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0));
           const protectedEmails = (env.SAAS_SUPERADMIN_EMAILS || "")
@@ -6591,28 +6934,67 @@ export default {
           const protectedFilter = protectedEmails.length
             ? `AND lower(u.email) NOT IN (${protectedEmails.map(() => "?").join(",")})`
             : "";
-          const where = `(? = '' OR instr(lower(u.email), lower(?)) > 0 OR instr(lower(COALESCE(u.name, '')), lower(?)) > 0) ${protectedFilter}`;
+          const planExpr = `CASE WHEN g.status = 'active'
+                                  AND (g.expires_at IS NULL OR datetime(g.expires_at) > CURRENT_TIMESTAMP)
+                             THEN 'pro'
+                             WHEN b.plan_code = 'pro'
+                                  AND ((b.status IN ('active', 'canceling') AND b.current_period_end IS NOT NULL AND datetime(b.current_period_end) > CURRENT_TIMESTAMP)
+                                       OR (b.status = 'past_due' AND b.grace_until IS NOT NULL AND datetime(b.grace_until) > CURRENT_TIMESTAMP))
+                             THEN 'pro'
+                             ELSE 'free' END`;
+          const planWhere = planFilter === "pro"
+            ? `AND (${planExpr}) = 'pro'`
+            : planFilter === "free"
+              ? `AND (${planExpr}) = 'free'`
+              : "";
+          const orderBy = sortParam === "storage"
+            ? "storageBytes DESC, u.createdAt DESC, u.id ASC"
+            : sortParam === "files"
+              ? "fileCount DESC, u.createdAt DESC, u.id ASC"
+              : "u.createdAt DESC, u.id ASC";
+          const where = `(? = '' OR instr(lower(u.email), lower(?)) > 0 OR instr(lower(COALESCE(u.name, '')), lower(?)) > 0) ${protectedFilter} ${planWhere}`;
           const params = [search, search, search, ...protectedEmails];
           const totalRow = await env.DB.prepare(
-            `SELECT COUNT(*) AS total FROM "user" u WHERE ${where}`,
+            `SELECT COUNT(*) AS total
+             FROM "user" u
+             LEFT JOIN billing_accounts b ON b.user_id = u.id
+             LEFT JOIN admin_pro_grants g ON g.user_id = u.id
+             WHERE ${where}`,
           ).bind(...params).first<{ total: number }>();
+          const summaryWhere = `1 = 1 ${protectedFilter}`;
+          const summaryRow = await env.DB.prepare(
+            `SELECT COUNT(*) AS totalUsers,
+                    SUM(CASE WHEN (${planExpr}) = 'pro' THEN 1 ELSE 0 END) AS proUsers,
+                    COALESCE((SELECT SUM(e.size) FROM entries e JOIN "user" u2 ON u2.id = e.owner_id WHERE 1 = 1 ${protectedEmails.length ? `AND lower(u2.email) NOT IN (${protectedEmails.map(() => "?").join(",")})` : ""}), 0) AS totalStorageBytes,
+                    COALESCE((SELECT COUNT(*) FROM entries e JOIN "user" u2 ON u2.id = e.owner_id WHERE 1 = 1 ${protectedEmails.length ? `AND lower(u2.email) NOT IN (${protectedEmails.map(() => "?").join(",")})` : ""}), 0) AS totalFiles,
+                    COALESCE((SELECT COUNT(*) FROM saas_clipboards sc JOIN "user" u2 ON u2.id = sc.owner_id WHERE 1 = 1 ${protectedEmails.length ? `AND lower(u2.email) NOT IN (${protectedEmails.map(() => "?").join(",")})` : ""}), 0) AS totalClips
+             FROM "user" u
+             LEFT JOIN billing_accounts b ON b.user_id = u.id
+             LEFT JOIN admin_pro_grants g ON g.user_id = u.id
+             WHERE ${summaryWhere}`,
+          ).bind(...protectedEmails, ...protectedEmails, ...protectedEmails, ...protectedEmails).first<{
+            totalUsers: number;
+            proUsers: number | null;
+            totalStorageBytes: number | null;
+            totalFiles: number | null;
+            totalClips: number | null;
+          }>();
           const result = await env.DB.prepare(
             `SELECT u.id, u.email, u.name, u.createdAt AS createdAt,
-                    CASE WHEN g.status = 'active'
-                              AND (g.expires_at IS NULL OR datetime(g.expires_at) > CURRENT_TIMESTAMP)
-                         THEN 'pro' ELSE COALESCE(b.plan_code, 'free') END AS plan,
+                    ${planExpr} AS plan,
                     CASE WHEN g.status = 'active'
                               AND (g.expires_at IS NULL OR datetime(g.expires_at) > CURRENT_TIMESTAMP)
                          THEN 'admin_granted' ELSE COALESCE(b.status, 'free') END AS status,
                     COALESCE(SUM(e.size), 0) AS storageBytes,
-                    COUNT(DISTINCT e.id) AS fileCount
+                    COUNT(DISTINCT e.id) AS fileCount,
+                    (SELECT COUNT(*) FROM saas_clipboards sc WHERE sc.owner_id = u.id) AS clipCount
              FROM "user" u
              LEFT JOIN billing_accounts b ON b.user_id = u.id
              LEFT JOIN admin_pro_grants g ON g.user_id = u.id
              LEFT JOIN entries e ON e.owner_id = u.id
              WHERE ${where}
              GROUP BY u.id
-             ORDER BY u.createdAt DESC, u.id ASC
+             ORDER BY ${orderBy}
              LIMIT ? OFFSET ?`,
           ).bind(...params, limit, offset).all<{
             id: string;
@@ -6623,16 +7005,130 @@ export default {
             status: string;
             storageBytes: number;
             fileCount: number;
+            clipCount: number;
           }>();
+          const totalUsers = Number(summaryRow?.totalUsers || 0);
+          const proUsers = Number(summaryRow?.proUsers || 0);
           return jsonNoStore({
-            users: result.results || [], total: Number(totalRow?.total || 0), limit, offset,
+            users: result.results || [],
+            total: Number(totalRow?.total || 0),
+            limit,
+            offset,
+            summary: {
+              totalUsers,
+              proUsers,
+              freeUsers: Math.max(0, totalUsers - proUsers),
+              totalStorageBytes: Number(summaryRow?.totalStorageBytes || 0),
+              totalFiles: Number(summaryRow?.totalFiles || 0),
+              totalClips: Number(summaryRow?.totalClips || 0),
+            },
           });
         }
 
-        const userRoute = /^\/api\/admin\/users\/([^/]+)(?:\/files(?:\/([^/]+))?)?$/.exec(url.pathname);
+        const resetPasswordMatch = /^\/api\/admin\/users\/([^/]+)\/reset-password$/.exec(url.pathname);
+        if (resetPasswordMatch) {
+          if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: withCors() });
+          if (!isAllowedRequestOrigin(request.headers.get("Origin"), env.BETTER_AUTH_URL, request.url)) {
+            return json({ error: "Request origin is not allowed" }, 403);
+          }
+          let resetTargetId = "";
+          try {
+            resetTargetId = decodeURIComponent(resetPasswordMatch[1]);
+          } catch {
+            return json({ error: "Invalid user id" }, 400);
+          }
+          if (!resetTargetId || resetTargetId.length > 200) {
+            return json({ error: "Invalid user id" }, 400);
+          }
+          let body: { newPassword?: unknown; revokeSessions?: unknown } = {};
+          const rawBody = await request.text();
+          if (rawBody.trim().length > 0) {
+            try {
+              const parsed = JSON.parse(rawBody);
+              if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+                return json({ error: "A JSON object request body is required" }, 400);
+              }
+              body = parsed as { newPassword?: unknown; revokeSessions?: unknown };
+            } catch {
+              return json({ error: "A JSON request body is required" }, 400);
+            }
+          }
+          const target = await env.DB.prepare(
+            'SELECT id, name, email FROM "user" WHERE id = ? LIMIT 1',
+          ).bind(resetTargetId).first<AdminTargetUser>();
+          if (!target) return json({ error: "Account not found" }, 404);
+          if (isProtectedAdminEmail(env, target.email) && target.id !== superadmin.userId) {
+            return json({ error: "Protected superadmin accounts cannot be modified here" }, 403);
+          }
+
+          let password = "";
+          let generated = false;
+          if (body.newPassword === undefined || body.newPassword === null || body.newPassword === "") {
+            password = generateTemporaryPassword(16);
+            generated = true;
+          } else if (typeof body.newPassword !== "string") {
+            return json({ error: "Password must be text" }, 400);
+          } else {
+            if (body.newPassword.length < 8 || body.newPassword.length > 128) {
+              return json({ error: "Password must be between 8 and 128 characters" }, 400);
+            }
+            password = body.newPassword;
+          }
+
+          const revokeSessions = body.revokeSessions !== false;
+          const passwordHash = await hashPassword(password);
+          const nowIso = new Date().toISOString();
+          const existingCredential = await env.DB.prepare(
+            'SELECT id FROM "account" WHERE userId = ? AND providerId = ? LIMIT 1',
+          ).bind(target.id, "credential").first<{ id: string }>();
+
+          if (existingCredential) {
+            await env.DB.prepare(
+              'UPDATE "account" SET password = ?, updatedAt = ? WHERE id = ?',
+            ).bind(passwordHash, nowIso, existingCredential.id).run();
+          } else {
+            await env.DB.prepare(
+              `INSERT INTO "account" (id, accountId, providerId, userId, password, createdAt, updatedAt)
+               VALUES (?, ?, 'credential', ?, ?, ?, ?)`,
+            ).bind(crypto.randomUUID(), target.id, target.id, passwordHash, nowIso, nowIso).run();
+          }
+
+          let sessionsRevoked = 0;
+          if (revokeSessions) {
+            if (target.id === superadmin.userId && auth) {
+              const currentSession = await auth.api.getSession({ headers: request.headers });
+              const keepSessionId = currentSession?.session?.id;
+              const revokeRes = keepSessionId
+                ? await env.DB.prepare('DELETE FROM "session" WHERE userId = ? AND id != ?').bind(target.id, keepSessionId).run()
+                : await env.DB.prepare('DELETE FROM "session" WHERE userId = ?').bind(target.id).run();
+              sessionsRevoked = Number(revokeRes.meta?.changes || 0);
+            } else {
+              const revokeRes = await env.DB.prepare('DELETE FROM "session" WHERE userId = ?').bind(target.id).run();
+              sessionsRevoked = Number(revokeRes.meta?.changes || 0);
+            }
+          }
+
+          await recordAdminAction(env, superadmin, target, "reset_password", {
+            generated,
+            revokeSessions,
+            sessionsRevoked,
+          });
+
+          return jsonNoStore({
+            ok: true,
+            userId: target.id,
+            email: target.email,
+            password,
+            generated,
+            sessionsRevoked,
+          });
+        }
+
+        const userRoute = /^\/api\/admin\/users\/([^/]+)(?:\/files(?:\/([^/]+)(?:\/(content))?)?)?$/.exec(url.pathname);
         if (!userRoute) return json({ error: "Unknown admin user route" }, 404);
         let targetId = "";
         let fileId: string | null = null;
+        const contentRoute = userRoute[3] === "content";
         try {
           targetId = decodeURIComponent(userRoute[1]);
           fileId = userRoute[2] ? decodeURIComponent(userRoute[2]) : null;
@@ -6651,10 +7147,10 @@ export default {
           const limit = Math.max(1, Math.min(50, Number.parseInt(url.searchParams.get("limit") || "20", 10) || 20));
           const offset = Math.max(0, Math.min(1_000_000, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0));
           const totalRow = await env.DB.prepare(
-            "SELECT COUNT(*) AS total FROM entries WHERE owner_id = ?",
-          ).bind(targetId).first<{ total: number }>();
+            "SELECT COUNT(*) AS total, COALESCE(SUM(size), 0) AS totalStorageBytes FROM entries WHERE owner_id = ?",
+          ).bind(targetId).first<{ total: number; totalStorageBytes: number }>();
           const result = await env.DB.prepare(
-            `SELECT e.id, e.filename, e.size, e.upload_time AS uploadTime,
+            `SELECT e.id, e.filename, e.content_type AS contentType, e.size, e.upload_time AS uploadTime,
                     e.expiration_time AS expirationTime, e.note,
                     (SELECT COUNT(*) FROM download_events d WHERE d.entry_id = e.id) AS downloadCount
              FROM entries e WHERE e.owner_id = ?
@@ -6662,6 +7158,7 @@ export default {
           ).bind(targetId, limit, offset).all<{
             id: string;
             filename: string;
+            contentType: string | null;
             size: number;
             uploadTime: string;
             expirationTime: string | null;
@@ -6670,12 +7167,42 @@ export default {
           }>();
           return jsonNoStore({
             user: { id: target.id, email: target.email, name: target.name },
-            files: result.results || [], total: Number(totalRow?.total || 0), limit, offset,
+            files: result.results || [],
+            total: Number(totalRow?.total || 0),
+            totalStorageBytes: Number(totalRow?.totalStorageBytes || 0),
+            limit,
+            offset,
           });
         }
 
+        if (contentRoute && fileId && request.method === "GET") {
+          const target = await env.DB.prepare(
+            'SELECT id, name, email FROM "user" WHERE id = ? LIMIT 1',
+          ).bind(targetId).first<AdminTargetUser>();
+          if (!target || isProtectedAdminEmail(env, target.email)) return json({ error: "Account not found" }, 404);
+          const entry = await getEntryById(env, fileId, targetId);
+          if (!entry) return json({ error: "File not found" }, 404);
+          if (isExpired(entry.expiration_time)) {
+            await deleteEntryById(env, entry.id);
+            return new Response("File expired", { status: 410, headers: withCors({ "Cache-Control": "no-store" }) });
+          }
+          const object = await env.BUCKET.get(currentObjectKey(entry));
+          if (!object) return json({ error: "File not found" }, 404);
+          const requestedInline = url.searchParams.get("disposition") === "inline";
+          const safeInlineType = /^image\/(?:png|jpeg|gif|webp|avif|bmp|x-icon)$/i.test((entry.content_type || "").split(";")[0].trim());
+          const disposition = requestedInline && safeInlineType ? "inline" : "attachment";
+          const safeFilename = entry.filename.replace(/[\\r\\n\\"\\\\]/g, "_");
+          const headers = withCors({ "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
+          object.writeHttpMetadata(headers);
+          headers.set("Content-Disposition", `${disposition}; filename="${safeFilename}"; filename*=UTF-8''${encodeURIComponent(entry.filename)}`);
+          setSharedFileContentType(headers, entry);
+          if (entry.md5) headers.set("ETag", `"${entry.md5}"`);
+          else if (object.httpEtag) headers.set("ETag", object.httpEtag);
+          return new Response(object.body, { headers });
+        }
+
         if (fileId && url.pathname.includes("/files/") && request.method === "DELETE") {
-          if (request.headers.get("Origin") !== url.origin) return json({ error: "Request origin is not allowed" }, 403);
+          if (!isAllowedRequestOrigin(request.headers.get("Origin"), env.BETTER_AUTH_URL, request.url)) return json({ error: "Request origin is not allowed" }, 403);
           const target = await env.DB.prepare(
             'SELECT id, name, email FROM "user" WHERE id = ? LIMIT 1',
           ).bind(targetId).first<AdminTargetUser>();
@@ -6690,7 +7217,7 @@ export default {
         }
 
         if (!fileId && !url.pathname.endsWith("/files") && request.method === "DELETE") {
-          if (request.headers.get("Origin") !== url.origin) return json({ error: "Request origin is not allowed" }, 403);
+          if (!isAllowedRequestOrigin(request.headers.get("Origin"), env.BETTER_AUTH_URL, request.url)) return json({ error: "Request origin is not allowed" }, 403);
           let body: { confirmEmail?: unknown };
           try {
             body = await request.json() as { confirmEmail?: unknown };
@@ -6741,8 +7268,12 @@ export default {
         const billingAccount = await env.DB.prepare(
           "SELECT provider FROM billing_accounts WHERE user_id = ?",
         ).bind(principal.userId).first<{ provider: string | null }>();
+        const credentialAccount = await env.DB.prepare(
+          'SELECT id FROM "account" WHERE userId = ? AND providerId = ? AND password IS NOT NULL AND password != ? LIMIT 1',
+        ).bind(principal.userId, "credential", "").first<{ id: string }>();
         return json({
           user: session.user,
+          hasPassword: Boolean(credentialAccount),
           isSuperadmin: Boolean(session.user.emailVerified && isSaasSuperadmin(session.user.email, env.SAAS_SUPERADMIN_EMAILS)),
           plan: userEntitlement.plan,
           status: userEntitlement.status,
@@ -6757,6 +7288,56 @@ export default {
           opcpayAvailable: Boolean(env.OPCPAY_API_KEY),
           portalAvailable: Boolean(userEntitlement.plan === "pro" && billingAccount?.provider === "waffo" && env.WAFFO_STORE_ID && env.WAFFO_MERCHANT_ID && env.WAFFO_PRIVATE_KEY),
         });
+      }
+
+      if (url.pathname === "/api/account/change-password") {
+        if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: withCors() });
+        if (!auth || principal.authType !== "session" || !principal.userId) return unauthorized();
+        if (!isAllowedRequestOrigin(request.headers.get("Origin"), env.BETTER_AUTH_URL, request.url)) {
+          return json({ error: "Request origin is not allowed" }, 403);
+        }
+        const session = await auth.api.getSession({ headers: request.headers });
+        if (!session) return unauthorized();
+
+        let body: { currentPassword?: unknown; newPassword?: unknown; revokeOtherSessions?: unknown };
+        try {
+          body = await request.json() as { currentPassword?: unknown; newPassword?: unknown; revokeOtherSessions?: unknown };
+        } catch {
+          return json({ error: "A JSON request body is required" }, 400);
+        }
+        if (typeof body.currentPassword !== "string" || body.currentPassword.length === 0) {
+          return json({ error: "Current password is required" }, 400);
+        }
+        if (typeof body.newPassword !== "string" || body.newPassword.length < 8 || body.newPassword.length > 128) {
+          return json({ error: "New password must be between 8 and 128 characters" }, 400);
+        }
+
+        const credentialAccount = await env.DB.prepare(
+          'SELECT id, password FROM "account" WHERE userId = ? AND providerId = ? LIMIT 1',
+        ).bind(principal.userId, "credential").first<{ id: string; password: string | null }>();
+        if (!credentialAccount?.password) {
+          return json({ error: "No password is set for this account" }, 400);
+        }
+
+        const valid = await verifyPassword({ hash: credentialAccount.password, password: body.currentPassword });
+        if (!valid) {
+          return json({ error: "Current password is incorrect" }, 400);
+        }
+
+        const nextHash = await hashPassword(body.newPassword);
+        await env.DB.prepare(
+          'UPDATE "account" SET password = ?, updatedAt = ? WHERE id = ?',
+        ).bind(nextHash, new Date().toISOString(), credentialAccount.id).run();
+
+        let sessionsRevoked = 0;
+        if (body.revokeOtherSessions === true && session.session?.id) {
+          const revokeRes = await env.DB.prepare(
+            'DELETE FROM "session" WHERE userId = ? AND id != ?',
+          ).bind(principal.userId, session.session.id).run();
+          sessionsRevoked = Number(revokeRes.meta?.changes || 0);
+        }
+
+        return jsonNoStore({ ok: true, sessionsRevoked });
       }
 
       if (url.pathname === "/api/billing/checkout-status" && request.method === "GET") {
@@ -7213,17 +7794,18 @@ export default {
         }
         const contentType = upload.content_type || "application/octet-stream";
         let resultingVersion = 1;
-        let md5 = "";
+        const md5: string | null = null;
 
         try {
           const multipart = env.BUCKET.resumeMultipartUpload(uploadObjectKey, upload.upload_id);
-          await multipart.complete(parts.results);
-          const completed = await env.BUCKET.get(uploadObjectKey);
-          if (!completed?.body) throw Object.assign(new Error("completed file not found"), { status: 500 });
-          if (completed.size !== size) {
+          const completed = await multipart.complete(parts.results);
+          const completedObject = completed && typeof completed.size === "number"
+            ? completed
+            : await env.BUCKET.head(uploadObjectKey);
+          if (!completedObject) throw Object.assign(new Error("completed file not found"), { status: 500 });
+          if (completedObject.size !== size) {
             throw Object.assign(new Error("uploaded byte count does not match the declared size"), { status: 400 });
           }
-          md5 = await md5HexFromStream(completed.body);
           if (existingEntry) {
             await snapshotCurrentFileVersion(env, existingEntry);
             resultingVersion = await commitFileContentUpdate(
@@ -7474,6 +8056,7 @@ export default {
         h.set("Content-Disposition", `attachment; filename="${fileVersion.filename.replaceAll('"', "")}"`);
         if (fileVersion.content_type) h.set("Content-Type", fileVersion.content_type);
         if (fileVersion.md5) h.set("ETag", `"${fileVersion.md5}"`);
+        else if (object.httpEtag) h.set("ETag", object.httpEtag);
         return new Response(object.body, { headers: h });
       }
 
